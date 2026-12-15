@@ -29,7 +29,7 @@ function ensureBilling(db,s,{record=true}={}){
  if(!v){
   v={id:'bill-'+s.id,sourceScheduleId:s.id,contractId:s.contractId,partyId:c.partyId,type:'billing',title:c.title+' · '+s.title+' 청구',date:s.date,amount:s.amount,vat:0,invoice:false,invoiceIssuedOn:null,status:'draft',receipt:'',memo:'계약 입금일정 자동 생성',billingStage:'open'};
   db.vouchers.push(v);
-  if(record)log(db,s,'OPEN',null,{stage:'open',date:s.date,amount:s.amount,voucherId:v.id},s.date);
+  if(record)log(db,s,'OPEN',null,{stage:'open',scheduledDate:s.date,amount:s.amount,voucherId:v.id},now().slice(0,10));
  }
  return v;
 }
