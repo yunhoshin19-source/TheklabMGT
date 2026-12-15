@@ -3,6 +3,7 @@ const K=window.KLAB,$=id=>document.getElementById(id);
 let editing=null,fileLabel='',currentDetail=null,visible=[];
 const formDialog=$('formDialog'),detailDialog=$('detailDialog');
 const typeName={billing:'청구',receipt:'입금',expense:'매입·비용',payment:'지급'};
+function formError(message){$('formMessage').textContent=message;$('formMessage').className='message bad'}
 function fillOptions(){
  const party=$('partyId'),contract=$('contractId'),partyValue=party.value,contractValue=contract.value;
  party.replaceChildren(new Option('선택 안 함',''));
@@ -14,7 +15,7 @@ function fillOptions(){
 function reset(){
  editing=null;fileLabel='';$('form').reset();fillOptions();
  $('date').value=new URLSearchParams(location.search).get('date')?.match(/^\d{4}-\d{2}-\d{2}$/)?.[0]||'2026-11-18';
- $('formTitle').textContent='전표 등록';$('receiptName').textContent='';$('message').textContent='';
+ $('formTitle').textContent='전표 등록';$('receiptName').textContent='';$('message').textContent='';$('formMessage').textContent='';
 }
 function openForm(){
  formDialog.hidden=false;document.body.classList.add('master-modal-open');$('type').focus();
@@ -80,10 +81,10 @@ function edit(id){
 function handleSave(e){
  e.preventDefault();
  const amount=Number($('amount').value),vat=Number($('vat').value);
- if(!Number.isSafeInteger(amount)||amount<0||!Number.isSafeInteger(vat)||vat<0)return K.showMessage('금액을 확인하세요.',false);
+ if(!Number.isSafeInteger(amount)||amount<0||!Number.isSafeInteger(vat)||vat<0)return formError('금액을 확인하세요.');
  const type=$('type').value,prior=K.data.vouchers.find(x=>x.id===editing);
  if(prior&&K.data.allocations.some(x=>x.voucherId===prior.id)){
-  if(type!==prior.type||amount!==prior.amount||$('date').value!==prior.date)return K.showMessage('입금 일정과 연결된 전표는 금액·일자·종류 변경이 제한됩니다.',false);
+  if(type!==prior.type||amount!==prior.amount||$('date').value!==prior.date)return formError('입금 일정과 연결된 전표는 금액·일자·종류 변경이 제한됩니다.');
  }
  const v={id:editing||K.id('v'),type,date:$('date').value,title:$('title').value.trim(),amount,vat,partyId:$('partyId').value||null,contractId:$('contractId').value||null,status:$('status').value,invoice:$('invoice').value==='true',receipt:$('receiptFile').files[0]?.name||fileLabel,memo:$('memo').value};
  const idx=K.data.vouchers.findIndex(x=>x.id===v.id);if(idx>=0)K.data.vouchers[idx]=v;else K.data.vouchers.push(v);
