@@ -9,7 +9,7 @@ function bill(db,s){return db.vouchers.find(v=>v.type==='billing'&&v.sourceSched
 function receiptTotal(db,s){return db.allocations.filter(a=>a.scheduleId===s.id).reduce((v,a)=>v+Number(a.amount||0),0)}
 function stage(db,s){
  const v=bill(db,s),paid=receiptTotal(db,s);
- if(paid>=Number(s.amount)&&Number(s.amount)>0)return 'paid';
+ if(v?.invoiceIssuedOn&&paid>=Number(s.amount)&&Number(s.amount)>0)return 'paid';
  if(v?.invoiceIssuedOn)return 'issued';
  return 'open';
 }
@@ -116,6 +116,14 @@ function issue(db,scheduleId,date){
  if(v.invoiceIssuedOn)throw Error('이미 세금계산서가 발행된 일정입니다.');
  v.invoiceIssuedOn=date;v.invoice=true;v.status='approved';v.billingStage='issued';
  log(db,s,'INVOICE_ISSUED',{stage:'open'}, {stage:'issued',issuedOn:date,voucherId:v.id},date);
+ const alreadyPaid=receiptTotal(db,s);
+ if(alreadyPaid>=s.amount&&Number(s.amount)>0){
+  const entries=db.allocations.filter(a=>a.scheduleId===s.id);
+  const receiptDates=entries.map(a=>db.vouchers.find(x=>x.id===a.voucherId)?.date).filter(Boolean).sort();
+  const completedOn=receiptDates.at(-1)||date;
+  v.paidOn=completedOn;v.billingStage='paid';
+  log(db,s,'PAID',{stage:'issued',paid:alreadyPaid},{stage:'paid',paid:alreadyPaid,receiptDate:completedOn,legacy:true},completedOn);
+ }
  return v;
 }
 function receive(db,scheduleId,date,amount,title){
