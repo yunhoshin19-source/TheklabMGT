@@ -143,7 +143,7 @@ function draw(){
     step.textContent=stage==='open'?'계산서 발행':'입금 처리';
     step.onclick=()=>processBilling(v,stage==='open'?'issue':'receive');action.append(step);
    }
-  }else action.append(editBtn);
+  }else if(v.type!=='receipt')action.append(editBtn);
   action.prepend(show);tr.append(action);tbody.append(tr);
  }
  $('resultCount').textContent='전체 '+K.data.vouchers.length+'건 · 조회 '+visible.length+'건';
@@ -170,13 +170,13 @@ function detail(id){
   const heading=document.createElement('h3');heading.textContent='청구·세금계산서·입금 처리일 이력';
   const log=document.createElement('div');log.innerHTML=billingLogHtml(v);section.append(heading,log);$('voucherSummary').append(section);
  }
- $('editFromDetail').hidden=!!v.sourceScheduleId;
+ $('editFromDetail').hidden=!!v.sourceScheduleId||v.type==='receipt';
  $('detailTitle').textContent='회계전표 상세조회';
  detailDialog.hidden=false;document.body.classList.add('master-modal-open');$('closeDetail').focus();
 }
 function edit(id){
  const v=K.data.vouchers.find(x=>x.id===id);if(!v)return;
- if(v.sourceScheduleId){K.showMessage('계약과 연결된 청구·입금 전표는 계약 일정 및 단계별 처리에서 변경해주세요.',false);return}
+ if(v.sourceScheduleId||v.type==='receipt'){K.showMessage('입금 전표는 계약관리의 입금처리에서 관리하며 수동 수정할 수 없습니다.',false);return}
  editing=id;fillOptions();
  for(const [k,x] of Object.entries({date:v.date,type:v.type,title:v.title,amount:v.amount,partyId:v.partyId||'',vat:v.vat||0,status:v.status,invoice:String(!!v.invoice),memo:v.memo||''}))$(k).value=x;
  const linked=K.data.contracts.find(c=>c.id===v.contractId&&c.partyId===v.partyId);
@@ -189,6 +189,8 @@ function handleSave(e){
  const amount=Number($('amount').value),vat=Number($('vat').value);
  if(!Number.isSafeInteger(amount)||amount<0||!Number.isSafeInteger(vat)||vat<0)return formError('금액을 확인하세요.');
  const type=$('type').value,prior=K.data.vouchers.find(x=>x.id===editing);
+ if(type==='receipt')return formError('입금 전표는 수동 등록할 수 없습니다. 계약관리에서 입금처리해주세요.');
+ if(prior?.type==='receipt')return formError('기존 입금 전표는 수동 수정할 수 없습니다.');
  const chosen=$('contractId').value;
  if(chosen&&!K.data.contracts.some(c=>c.id===chosen&&c.partyId===$('partyId').value)){
   return formError('선택한 연계계약이 거래처와 일치하지 않습니다. 다시 조회하여 선택해주세요.');
