@@ -27,7 +27,7 @@ function ensureBilling(db,s,{record=true}={}){
  if(!c)return null;
  let v=bill(db,s);
  if(!v){
-  v={id:'bill-'+s.id,sourceScheduleId:s.id,contractId:s.contractId,partyId:c.partyId,type:'billing',title:c.title+' · '+s.title+' 청구',date:s.date,amount:s.amount,vat:0,invoice:false,invoiceIssuedOn:null,status:'draft',receipt:'',memo:'계약 입금일정 자동 생성',billingStage:'open'};
+  v={id:'bill-'+s.id,sourceScheduleId:s.id,contractId:s.contractId,partyId:c.partyId,type:'billing',title:c.title+' · '+s.title+' 청구',date:s.date,amount:s.amount,vat:0,invoice:false,openedOn:now().slice(0,10),invoiceIssuedOn:null,status:'draft',receipt:'',memo:'계약 입금일정 자동 생성',billingStage:'open'};
   db.vouchers.push(v);
   if(record)log(db,s,'OPEN',null,{stage:'open',scheduledDate:s.date,amount:s.amount,voucherId:v.id},now().slice(0,10));
  }
@@ -94,6 +94,10 @@ function ensureAll(db){
   if(s.type!=='receipt')continue;
   const existing=bill(db,s);
   if(existing){
+   if(!existing.openedOn){
+    existing.openedOn=db.billingEvents.find(e=>e.scheduleId===s.id&&e.action==='OPEN')?.effectiveDate||now().slice(0,10);
+    changed=true;
+   }
    // Previous preview builds guessed an invoice date from a legacy receipt.
    // Remove only unverified guessed dates; genuine invoice events are preserved.
    if(existing.invoiceIssuedOn&&!db.billingEvents.some(e=>e.scheduleId===s.id&&e.action==='INVOICE_ISSUED')){
