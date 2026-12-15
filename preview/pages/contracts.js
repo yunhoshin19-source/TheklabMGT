@@ -93,7 +93,7 @@ $('form').onsubmit=e=>{
  const c={id,partyId:value('partyId'),type,status:value('status'),no:value('no').trim(),title:value('title').trim(),signed:value('signed'),start:value('start'),end:value('end'),contractAmount,monthlyAmount,billingDay:type==='maintenance'?Number(value('billDay')):null,vat:value('vat'),autoRenew:value('renew')==='true',noticeDays:Number(value('notice')),memo:value('memo'),fileLabel:document.getElementById('file').files[0]?.name||fileLabel,revision:editId?oldRevision+1:1};
  if(K.data.contracts.some(x=>x.no===c.no&&x.id!==c.id))return K.showMessage('계약번호가 중복되었습니다.',false);
  let newSchedules=[];
- if(type==='project'){newSchedules=[...document.querySelectorAll('#scheduleEntries .form-grid')].map(x=>x.values());
+ if(type==='project'){newSchedules=[...document.querySelectorAll('#scheduleEntries .master-schedule-row')].map(x=>x.values());
   if(newSchedules.some(x=>!x.title||!x.date||!Number.isSafeInteger(x.amount)||x.amount<0))return K.showMessage('프로젝트 입금 일정 입력을 확인하세요.',false);
   const old=K.data.schedules.filter(x=>x.contractId===id);
   for(const s of old){const next=newSchedules.find(x=>x.id===s.id),p=K.paid(s.id);if(p>0&&(!next||next.amount<p||next.date!==s.date||next.type!==s.type))return K.showMessage('실제 입금이 연결된 일정은 삭제·날짜 변경하거나 입금액보다 작게 조정할 수 없습니다.',false)}
