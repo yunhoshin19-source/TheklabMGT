@@ -2,12 +2,13 @@ const K=window.KLAB,$=id=>document.getElementById(id);
 let editId=null,oldRevision=0,originalSchedules=[],fileLabel='',currentDetailId=null,visible=[];
 const formDialog=$('formDialog'),detailDialog=$('detailDialog');
 const value=id=>$(id).value;
+function formError(message){$('formMessage').textContent=message;$('formMessage').className='message bad'}
 function reset(){
  editId=null;oldRevision=0;originalSchedules=[];fileLabel='';
  $('form').reset();$('formTitle').textContent='계약 등록';$('no').value='KLAB-'+Date.now().toString().slice(-8);
  $('signed').value='2026-11-18';$('start').value='2026-11-18';$('end').value='2027-11-17';
  $('scheduleEntries').replaceChildren();$('historyPanel').hidden=true;$('paymentPanel').hidden=true;$('fileName').textContent='';
- $('type').disabled=false;typeChange();$('message').textContent='';
+ $('type').disabled=false;typeChange();$('message').textContent='';$('formMessage').textContent='';
 }
 function typeChange(){const isM=value('type')==='maintenance';$('monthlyField').hidden=!isM;$('billDayField').hidden=!isM;$('scheduleArea').hidden=isM}
 function partyOptions(){const s=$('partyId');const cur=s.value;s.replaceChildren(new Option('거래처 선택',''));for(const p of K.data.parties)s.add(new Option(p.name+' ('+(p.type==='business'?'사업자':'개인')+')',p.id));s.value=cur||''}
@@ -87,16 +88,16 @@ function edit(id){
 $('form').onsubmit=e=>{
  e.preventDefault();
  const type=value('type'),contractAmount=Number(value('contractAmount')),monthlyAmount=type==='maintenance'?Number(value('monthlyAmount')):null;
- if(value('end')<value('start'))return K.showMessage('계약 종료일은 시작일 이후여야 합니다.',false);
- if(!Number.isSafeInteger(contractAmount)||contractAmount<0||type==='maintenance'&&(!Number.isSafeInteger(monthlyAmount)||monthlyAmount<0))return K.showMessage('계약금액을 확인하세요.',false);
+ if(value('end')<value('start'))return formError('계약 종료일은 시작일 이후여야 합니다.');
+ if(!Number.isSafeInteger(contractAmount)||contractAmount<0||type==='maintenance'&&(!Number.isSafeInteger(monthlyAmount)||monthlyAmount<0))return formError('계약금액을 확인하세요.');
  const id=editId||K.id('ct');
  const c={id,partyId:value('partyId'),type,status:value('status'),no:value('no').trim(),title:value('title').trim(),signed:value('signed'),start:value('start'),end:value('end'),contractAmount,monthlyAmount,billingDay:type==='maintenance'?Number(value('billDay')):null,vat:value('vat'),autoRenew:value('renew')==='true',noticeDays:Number(value('notice')),memo:value('memo'),fileLabel:document.getElementById('file').files[0]?.name||fileLabel,revision:editId?oldRevision+1:1};
- if(K.data.contracts.some(x=>x.no===c.no&&x.id!==c.id))return K.showMessage('계약번호가 중복되었습니다.',false);
+ if(K.data.contracts.some(x=>x.no===c.no&&x.id!==c.id))return formError('계약번호가 중복되었습니다.');
  let newSchedules=[];
  if(type==='project'){newSchedules=[...document.querySelectorAll('#scheduleEntries .master-schedule-row')].map(x=>x.values());
-  if(newSchedules.some(x=>!x.title||!x.date||!Number.isSafeInteger(x.amount)||x.amount<0))return K.showMessage('프로젝트 입금 일정 입력을 확인하세요.',false);
+  if(newSchedules.some(x=>!x.title||!x.date||!Number.isSafeInteger(x.amount)||x.amount<0))return formError('프로젝트 입금 일정 입력을 확인하세요.');
   const old=K.data.schedules.filter(x=>x.contractId===id);
-  for(const s of old){const next=newSchedules.find(x=>x.id===s.id),p=K.paid(s.id);if(p>0&&(!next||next.amount<p||next.date!==s.date||next.type!==s.type))return K.showMessage('실제 입금이 연결된 일정은 삭제·날짜 변경하거나 입금액보다 작게 조정할 수 없습니다.',false)}
+  for(const s of old){const next=newSchedules.find(x=>x.id===s.id),p=K.paid(s.id);if(p>0&&(!next||next.amount<p||next.date!==s.date||next.type!==s.type))return formError('실제 입금이 연결된 일정은 삭제·날짜 변경하거나 입금액보다 작게 조정할 수 없습니다.')}
  }
  const old=K.data.contracts.find(x=>x.id===id),ix=K.data.contracts.findIndex(x=>x.id===id);
  if(ix>=0)K.data.contracts[ix]=c;else K.data.contracts.push(c);
