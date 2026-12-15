@@ -33,7 +33,7 @@ function ensureBilling(db,s,{record=true}={}){
  }
  return v;
 }
-function reconcile(db,contractId,nextSchedules,previousSchedules){
+function validateReconcile(db,contractId,nextSchedules,previousSchedules){
  init(db);
  const original=previousSchedules||db.schedules.filter(x=>x.contractId===contractId);
  const nextIds=new Set(nextSchedules.map(x=>x.id).filter(Boolean));
@@ -51,6 +51,13 @@ function reconcile(db,contractId,nextSchedules,previousSchedules){
    if(v?.invoiceIssuedOn||receiptTotal(db,old)>0)throw Error('발행 또는 입금 처리된 일정은 직접 수정할 수 없습니다. 정정 발행 절차가 필요합니다.');
   }
  }
+
+}
+function reconcile(db,contractId,nextSchedules,previousSchedules){
+ init(db);
+ const original=previousSchedules||db.schedules.filter(x=>x.contractId===contractId);
+ const nextIds=new Set(nextSchedules.map(x=>x.id).filter(Boolean));
+ validateReconcile(db,contractId,nextSchedules,original);
  // Called only after validation: mutate schedule, linked voucher and append logs in one state commit.
  for(const old of original){
   if(nextIds.has(old.id))continue;
@@ -127,5 +134,5 @@ function receive(db,scheduleId,date,amount,title){
  log(db,s,full?'PAID':'PARTIAL_RECEIPT',{stage:'issued',paid:paid-amountN},{stage:v.billingStage,paid,amount:amountN,receiptVoucherId:receipt.id,receiptDate:date},date);
  return receipt;
 }
-global.BillingFlow={init,bill,stage,labels,reconcile,ensureAll,issue,receive,receiptTotal,log};
+global.BillingFlow={init,bill,stage,labels,validateReconcile,reconcile,ensureAll,issue,receive,receiptTotal,log};
 })(typeof window!=='undefined'?window:globalThis);
