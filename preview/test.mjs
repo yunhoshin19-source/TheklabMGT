@@ -53,7 +53,7 @@ const loginJs=readFileSync(new URL('./pages/login.js',here),'utf8');
 for(const id of ['filePreview','filePreviewTitle','filePreviewBody','closeFilePreview','closeFilePreviewBottom','previewFormAttachment','removeFormAttachment']){
  assert.ok(partyHtml.includes('id="'+id+'"'),'Missing document preview control '+id);
 }
-for(const snippet of ['사업자등록증</th>','party-attachments.js?v=20261215-3']){
+for(const snippet of ['첨부파일</th>','party-attachments.js?v=20261215-3']){
  assert.ok(partyHtml.includes(snippet),'Missing preview HTML: '+snippet);
 }
 for(const snippet of ['previewAttachment(p.id)','previewDetailAttachment','party-attachment-button','URL.createObjectURL','URL.revokeObjectURL','SAMPLE / NOT VALID']){
