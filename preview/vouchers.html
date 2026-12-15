@@ -12,7 +12,7 @@
  </form></section>
  <section class="panel"><div class="master-head"><div><h2>전표 목록</h2><p id="resultCount" class="master-result-count" aria-live="polite">조회 결과</p></div>
  <div class="actions"><label for="sortBy">정렬</label><select id="sortBy"><option value="recent">최근 일자순</option><option value="oldest">오래된 일자순</option><option value="amount">금액 높은 순</option></select><button type="button" id="csv" class="btn">CSV 다운로드</button></div></div>
- <div class="table-scroll"><table><thead><tr><th>날짜</th><th>종류</th><th>내용</th><th>거래처</th><th>공급가액</th><th>상태</th><th>관리</th></tr></thead><tbody id="rows"></tbody></table></div>
+ <div class="table-scroll"><table><thead><tr><th>날짜</th><th>종류</th><th>내용</th><th>거래처</th><th>공급가액</th><th>청구 상태</th><th>계산서 발행일 / 입금일</th><th>관리</th></tr></thead><tbody id="rows"></tbody></table></div>
  <p id="emptyState" class="master-empty" hidden>조회 결과가 없습니다. 조건을 변경하거나 초기화해주세요.</p></section>
  <div id="formDialog" class="modal-overlay" hidden><div class="modal master-form-modal" role="dialog" aria-modal="true" aria-labelledby="formTitle">
  <div class="modal-titlebar"><div><h2 id="formTitle">전표 등록</h2><p class="muted">입력한 정보는 공개 프리뷰의 브라우저 데모에만 저장됩니다.</p></div><button type="button" id="closeForm" class="btn" aria-label="등록 수정 팝업 닫기">✕</button></div>
@@ -23,4 +23,4 @@
  <div id="voucherSummary"></div><div class="form-actions"><button type="button" class="btn" id="closeDetailBottom">닫기</button><button type="button" class="btn primary" id="editFromDetail">수정</button></div></div></div>
  <div id="message" class="message" role="status" aria-live="polite"></div><p class="footnote">THE KLAB MGT · 공개 프리뷰 · 실제 계약 및 회계 데이터는 사용하지 마세요.</p></main>
  <div class="modal-overlay" id="modal" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-titlebar"><h2 id="modalTitle"></h2><button type="button" data-close class="btn">닫기</button></div><div id="modalContent"></div></div></div>
- <script src="./billing-flow.js?v=20261215-6"></script><script src="./demo.js?v=20261215-6"></script><script src="./pages/vouchers.js?v=20261215-6"></script></body></html>
+ <script src="./billing-flow.js?v=20261215-6"></script><script src="./demo.js?v=20261215-6"></script><script src="./pages/vouchers.js?v=20261215-7"></script></body></html>
