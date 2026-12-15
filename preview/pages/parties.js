@@ -1,6 +1,112 @@
-const K=window.KLAB;let editing=null;const $=x=>document.getElementById(x);
-function reset(){editing=null;$('form').reset();$('formTitle').textContent='거래처 등록';toggle();$('message').textContent=''}
-function toggle(){$('regField').hidden=$('kind').value==='individual'}
-function draw(){$('rows').replaceChildren();for(const p of K.data.parties){const tr=document.createElement('tr');const v=[p.type==='business'?'사업자':'개인',p.name,p.contact||'—',p.email||'—',K.data.contracts.filter(c=>c.partyId===p.id).length+'건'];for(const x of v){const td=document.createElement('td');td.textContent=x;tr.append(td)}const cell=document.createElement('td'),btn=document.createElement('button');btn.className='btn';btn.textContent='수정';btn.onclick=()=>edit(p.id);cell.append(btn);tr.append(cell);$('rows').append(tr)}}
-function edit(id){const p=K.data.parties.find(x=>x.id===id);if(!p)return;editing=id;$('kind').value=p.type;$('name').value=p.name;$('registration').value=p.registration||'';$('contact').value=p.contact||'';$('email').value=p.email||'';$('phone').value=p.phone||'';$('note').value=p.note||'';toggle();$('formTitle').textContent='거래처 수정';$('form').scrollIntoView({behavior:'smooth'})}
-$('form').onsubmit=e=>{e.preventDefault();const p={id:editing||K.id('party'),type:$('kind').value,name:$('name').value.trim(),registration:$('kind').value==='business'?$('registration').value.trim():'',contact:$('contact').value.trim(),email:$('email').value.trim(),phone:$('phone').value.trim(),note:$('note').value.trim()};if(!p.name)return K.showMessage('거래처명을 입력하세요.',false);const i=K.data.parties.findIndex(x=>x.id===p.id);if(i>=0)K.data.parties[i]=p;else K.data.parties.push(p);K.save();reset();draw();K.showMessage('거래처가 데모 저장소에 반영됐습니다.')};$('kind').onchange=toggle;$('clear').onclick=reset;reset();draw();
+/* Standalone counterparties demo page: filter, detail and modal CRUD. */
+const K=window.KLAB;
+const $=id=>document.getElementById(id);
+let editing=null, visible=[], lastFocus=null;
+const dialog=$('partyDialog');
+const normalize=s=>String(s??'').toLocaleLowerCase('ko-KR').replace(/\s+/g,' ').trim();
+const digits=s=>String(s??'').replace(/\D/g,'');
+const linked=p=>K.data.contracts.filter(c=>c.partyId===p.id);
+const typeLabel=type=>type==='business'?'사업자':'개인';
+function fieldValues(p){
+ $('kind').value=p?.type||'business';$('name').value=p?.name||'';
+ $('registration').value=p?.registration||'';$('contact').value=p?.contact||'';
+ $('email').value=p?.email||'';$('phone').value=p?.phone||'';$('note').value=p?.note||'';
+ toggleType();
+}
+function toggleType(){
+ const individual=$('kind').value==='individual';
+ $('regField').hidden=individual;
+ $('registration').disabled=individual;
+}
+function openParty(id=null){
+ const p=id?K.data.parties.find(x=>x.id===id):null;
+ if(id&&!p)return;
+ lastFocus=document.activeElement;editing=p?.id||null;
+ $('form').reset();fieldValues(p);
+ $('partyDialogTitle').textContent=p?'거래처 수정':'거래처 등록';
+ $('saveParty').textContent=p?'변경사항 저장':'거래처 저장';
+ $('formMessage').textContent='';
+ dialog.hidden=false;document.body.classList.add('party-modal-open');
+ $('kind').focus();
+}
+function closeParty(){
+ if(dialog.hidden)return;
+ dialog.hidden=true;document.body.classList.remove('party-modal-open');editing=null;
+ if(lastFocus&&lastFocus.isConnected&&typeof lastFocus.focus==='function')lastFocus.focus();
+ else $('addParty').focus();
+}
+function detail(id){
+ const p=K.data.parties.find(x=>x.id===id);if(!p)return;
+ const contracts=linked(p);
+ const value=x=>K.esc(x||'—');
+ const row=(name,v)=>'<div class="party-detail-row"><span>'+name+'</span><strong>'+value(v)+'</strong></div>';
+ const cList=contracts.length?'<div class="party-contracts">'+contracts.map(c=>'<div class="party-contract-item"><b>'+K.esc(c.title)+'</b><span>'+K.esc(c.no||'')+' · '+(c.type==='maintenance'?'유지보수':'프로젝트')+'</span></div>').join('')+'</div>':'<p class="help">연결된 계약이 없습니다.</p>';
+ K.openModal('거래처 상세 조회','<div class="party-detail">'
+ +row('구분',typeLabel(p.type))+row('거래처명',p.name)
+ +(p.type==='business'?row('사업자등록번호',p.registration):'')
+ +row('담당자',p.contact)+row('이메일',p.email)+row('연락처',p.phone)
+ +row('메모',p.note)+'<h3>연결 계약 ('+contracts.length+'건)</h3>'+cList
+ +'<div class="form-actions"><button class="btn" type="button" id="closeDetail">닫기</button><button class="btn primary" type="button" id="editFromDetail">수정</button></div></div>');
+ $('closeDetail').onclick=K.closeModal;
+ $('editFromDetail').onclick=()=>{K.closeModal();openParty(p.id)};
+}
+function draw(){
+ const type=$('searchType').value,term=normalize($('searchTerm').value),queryDigits=digits(term);
+ visible=K.data.parties.filter(p=>{
+  if(type&&p.type!==type)return false;
+  if(!term)return true;
+  const fields=[p.name,p.contact,p.registration,p.email,p.phone,p.note].map(normalize);
+  return fields.some(x=>x.includes(term))||(queryDigits.length>=3&&[p.registration,p.phone].some(x=>digits(x).includes(queryDigits)));
+ });
+ const sort=$('sortBy').value;
+ visible.sort((a,b)=>sort==='contracts'?linked(b).length-linked(a).length||a.name.localeCompare(b.name,'ko')
+  :sort==='type'?typeLabel(a.type).localeCompare(typeLabel(b.type),'ko')||a.name.localeCompare(b.name,'ko')
+  :a.name.localeCompare(b.name,'ko'));
+ const body=$('rows');body.replaceChildren();
+ for(const p of visible){
+  const tr=document.createElement('tr');
+  const values=[typeLabel(p.type),p.name,p.type==='business'?(p.registration||'—'):'—',p.contact||'—',p.email||'—',p.phone||'—',linked(p).length+'건'];
+  values.forEach((v,i)=>{const td=document.createElement('td');if(i===1){const b=document.createElement('button');b.className='party-name-link';b.type='button';b.textContent=v;b.onclick=()=>detail(p.id);td.append(b)}else td.textContent=v;tr.append(td)});
+  const cell=document.createElement('td');cell.className='party-actions';
+  const view=document.createElement('button');view.type='button';view.className='btn';view.textContent='상세';view.onclick=()=>detail(p.id);
+  const edit=document.createElement('button');edit.type='button';edit.className='btn';edit.textContent='수정';edit.onclick=()=>openParty(p.id);
+  cell.append(view,edit);tr.append(cell);body.append(tr);
+ }
+ $('resultCount').textContent='전체 '+K.data.parties.length.toLocaleString('ko-KR')+'건 · 조회 '+visible.length.toLocaleString('ko-KR')+'건';
+ $('emptyState').hidden=visible.length>0;
+}
+$('form').onsubmit=e=>{
+ e.preventDefault();
+ if(!$('form').reportValidity())return;
+ const p={id:editing||K.id('party'),type:$('kind').value,name:$('name').value.trim(),
+ registration:$('kind').value==='business'?$('registration').value.trim():'',
+ contact:$('contact').value.trim(),email:$('email').value.trim(),phone:$('phone').value.trim(),note:$('note').value.trim()};
+ if(!p.name){$('formMessage').textContent='거래처명을 입력해주세요.';return}
+ if(p.type==='business'&&digits(p.registration)&&K.data.parties.some(x=>x.id!==p.id&&digits(x.registration)===digits(p.registration))){
+  $('formMessage').textContent='같은 사업자등록번호가 이미 등록되어 있습니다.';return;
+ }
+ const exists=K.data.parties.findIndex(x=>x.id===p.id);
+ if(exists>=0)K.data.parties[exists]=p;else K.data.parties.push(p);
+ K.save();closeParty();draw();K.showMessage(exists>=0?'거래처 정보를 수정했습니다.':'거래처를 등록했습니다.');
+};
+$('addParty').onclick=()=>openParty();
+$('closePartyDialog').onclick=closeParty;$('cancelParty').onclick=closeParty;
+$('kind').onchange=toggleType;
+dialog.addEventListener('click',e=>{if(e.target===dialog)closeParty()});
+dialog.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){e.stopPropagation();closeParty();return}
+ if(e.key!=='Tab')return;
+ const focusable=[...dialog.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled])')].filter(el=>!el.closest('[hidden]'));
+ const first=focusable[0],last=focusable.at(-1);
+ if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
+ else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
+});
+$('searchForm').onsubmit=e=>{e.preventDefault();draw()};
+$('searchTerm').oninput=draw;$('searchType').onchange=draw;$('sortBy').onchange=draw;
+$('resetSearch').onclick=()=>{$('searchForm').reset();$('sortBy').value='name';draw();$('searchTerm').focus()};
+$('exportCsv').onclick=()=>K.downloadCsv('THEKLAB_거래처조회.csv',[
+ ['구분','거래처명','사업자등록번호','담당자','이메일','연락처','관련계약수','메모'],
+ ...visible.map(p=>[typeLabel(p.type),p.name,p.registration||'',p.contact||'',p.email||'',p.phone||'',linked(p).length,p.note||''])
+]);
+document.addEventListener('demo-data-change',draw);
+draw();
