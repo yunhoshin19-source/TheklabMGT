@@ -126,7 +126,7 @@ function payments(){
  for(const s of K.data.schedules.filter(x=>x.contractId===editId&&x.type==='receipt')){
   const v=BillingFlow.bill(K.data,s),stage=BillingFlow.stage(K.data,s);
   const tr=document.createElement('tr');
-  for(const val of [s.title,s.date,K.money(s.amount),K.money(K.paid(s.id)),K.money(K.remaining(s)),BillingFlow.labels[stage],v?.invoiceIssuedOn||'—',v?.paidOn||'—']){
+  for(const val of [s.title,s.date,K.money(s.amount),K.money(K.paid(s.id)),K.money(K.remaining(s)),BillingFlow.labels[stage],v?.openedOn||'—',v?.invoiceIssuedOn||'—',v?.paidOn||'—']){
    const td=document.createElement('td');td.textContent=val;tr.append(td);
   }
   const cell=document.createElement('td');
