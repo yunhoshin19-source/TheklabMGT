@@ -1,6 +1,6 @@
 const K=window.KLAB,$=id=>document.getElementById(id);
 let editId=null,oldRevision=0,originalSchedules=[],fileLabel='',currentDetailId=null,visible=[];
-const formDialog=$('formDialog'),detailDialog=$('detailDialog');
+const formDialog=$('formDialog'),detailDialog=$('detailDialog'),partyLookupDialog=$('partyLookupDialog');
 const value=id=>$(id).value;
 function formError(message){$('formMessage').textContent=message;$('formMessage').className='message bad'}
 function reset(){
@@ -8,12 +8,64 @@ function reset(){
  $('form').reset();$('formTitle').textContent='계약 등록';$('no').value='KLAB-'+Date.now().toString().slice(-8);
  $('signed').value='2026-11-18';$('start').value='2026-11-18';$('end').value='2027-11-17';
  $('scheduleEntries').replaceChildren();$('historyPanel').hidden=true;$('paymentPanel').hidden=true;$('fileName').textContent='';
- $('type').disabled=false;typeChange();$('message').textContent='';$('formMessage').textContent='';
+ $('type').disabled=false;typeChange();setParty(null);$('message').textContent='';$('formMessage').textContent='';
 }
 function typeChange(){const isM=value('type')==='maintenance';$('monthlyField').hidden=!isM;$('billDayField').hidden=!isM;$('scheduleArea').hidden=isM}
-function partyOptions(){const s=$('partyId');const cur=s.value;s.replaceChildren(new Option('거래처 선택',''));for(const p of K.data.parties)s.add(new Option(p.name+' ('+(p.type==='business'?'사업자':'개인')+')',p.id));s.value=cur||''}
+function setParty(p){
+ $('partyId').value=p?.id||'';
+ $('partyName').value=p?.name||'';
+ $('partyRegistration').value=p?.type==='business'?(p.registration||''):'';
+}
+function selectedParty(){return K.data.parties.find(p=>p.id===$('partyId').value)||null}
+function drawPartyLookup(){
+ const type=$('partyLookupType').value,term=$('partyLookupTerm').value.trim().toLocaleLowerCase('ko-KR'),number=term.replace(/\D/g,'');
+ const matches=K.data.parties.filter(p=>{
+  if(type&&p.type!==type)return false;
+  if(!term)return true;
+  return [p.name,p.registration,p.representative,p.contact,p.email,p.mainPhone,p.contactPhone].some(v=>
+   String(v||'').toLocaleLowerCase('ko-KR').includes(term))||
+   (number.length>=3&&String(p.registration||'').replace(/\D/g,'').includes(number));
+ }).sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+ const tbody=$('partyLookupRows');tbody.replaceChildren();
+ for(const p of matches){
+  const tr=document.createElement('tr');
+  for(const value of [p.type==='business'?'사업자':'개인',p.name,p.type==='business'?(p.registration||'—'):'—',p.representative||'—',p.contact||'—']){
+   const td=document.createElement('td');td.textContent=value;tr.append(td);
+  }
+  const td=document.createElement('td'),btn=document.createElement('button');
+  btn.type='button';btn.className='btn primary';btn.textContent='선택';
+  btn.onclick=()=>{setParty(p);closePartyLookup();$('formMessage').textContent='';$('partyName').focus()};
+  td.append(btn);tr.append(td);tbody.append(tr);
+ }
+ $('partyLookupCount').textContent='전체 '+K.data.parties.length+'건 · 조회 '+matches.length+'건';
+ $('partyLookupEmpty').hidden=matches.length>0;
+}
+function openPartyLookup(){
+ $('partyLookupType').value='';$('partyLookupTerm').value='';
+ drawPartyLookup();partyLookupDialog.hidden=false;
+ // Open the selector above the contract form but keep form data unchanged.
+ $('partyLookupTerm').focus();
+}
+function closePartyLookup(){
+ partyLookupDialog.hidden=true;
+ $('lookupParty').focus();
+}
+$('lookupParty').onclick=openPartyLookup;
+$('closePartyLookup').onclick=closePartyLookup;
+$('cancelPartyLookup').onclick=closePartyLookup;
+$('partyLookupTerm').oninput=drawPartyLookup;
+$('partyLookupType').onchange=drawPartyLookup;
+$('partyLookupReset').onclick=()=>{$('partyLookupType').value='';$('partyLookupTerm').value='';drawPartyLookup();$('partyLookupTerm').focus()};
+partyLookupDialog.addEventListener('click',e=>{if(e.target===partyLookupDialog)closePartyLookup()});
+partyLookupDialog.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){e.stopPropagation();closePartyLookup();return}
+ if(e.key!=='Tab')return;
+ const items=[...partyLookupDialog.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),a[href]')];
+ if(e.shiftKey&&document.activeElement===items[0]){e.preventDefault();items.at(-1).focus()}
+ else if(!e.shiftKey&&document.activeElement===items.at(-1)){e.preventDefault();items[0].focus()}
+});
+
 function draw(){
- partyOptions();
  const text=String($('searchTerm').value||'').trim().toLocaleLowerCase('ko-KR');
  const type=$('searchType').value,status=$('searchStatus').value,sort=$('sortBy').value;
  visible=K.data.contracts.filter(c=>
@@ -27,9 +79,10 @@ function draw(){
  const statuses={draft:'작성 중',review:'검토 중',active:'진행 중',completed:'종료',terminated:'해지',cancelled:'취소'};
  for(const c of visible){
   const tr=document.createElement('tr');
-  const vals=[c.no,K.partyName(c.partyId),c.title,c.type==='maintenance'?'유지보수':'프로젝트',K.money(c.contractAmount),c.type==='maintenance'?K.money(c.monthlyAmount):'—'];
+  const party=K.data.parties.find(p=>p.id===c.partyId);
+  const vals=[c.no,K.partyName(c.partyId),party?.type==='business'?(party.registration||'—'):'—',c.title,c.type==='maintenance'?'유지보수':'프로젝트',K.money(c.contractAmount),c.type==='maintenance'?K.money(c.monthlyAmount):'—'];
   vals.forEach((v,i)=>{const td=document.createElement('td');
-   if(i===2){const button=document.createElement('button');button.type='button';button.className='master-name';button.textContent=v;button.onclick=()=>detail(c.id);td.append(button)}
+   if(i===3){const button=document.createElement('button');button.type='button';button.className='master-name';button.textContent=v;button.onclick=()=>detail(c.id);td.append(button)}
    else td.textContent=v;tr.append(td);
   });
   const statusCell=document.createElement('td'),badge=document.createElement('span');
@@ -79,14 +132,15 @@ function receiptModal(s){
  K.data.vouchers.push(v);K.data.allocations.push({id:K.id('al'),scheduleId:s.id,voucherId:v.id,amount});K.data.histories.push({id:K.id('h'),contractId:s.contractId,at:new Date().toISOString(),action:'RECEIPT_LINK',before:null,after:{scheduleId:s.id,voucherId:v.id,amount}});K.save();K.closeModal();payments();history();if(currentDetailId===s.contractId)detail(s.contractId);K.showMessage('입금전표가 등록되고 해당 일정과 연결되었습니다.')};
 }
 function edit(id){
- const c=K.data.contracts.find(x=>x.id===id);if(!c)return;editId=id;oldRevision=c.revision||1;fileLabel=c.fileLabel||'';partyOptions();
- for(const [key,v] of Object.entries({partyId:c.partyId,type:c.type,status:c.status,no:c.no,title:c.title,signed:c.signed,start:c.start,end:c.end,contractAmount:c.contractAmount,monthlyAmount:c.monthlyAmount??'',billDay:c.billingDay||10,vat:c.vat||'taxable',renew:String(!!c.autoRenew),notice:c.noticeDays??30,memo:c.memo||''})){if($(key))$(key).value=v}
+ const c=K.data.contracts.find(x=>x.id===id);if(!c)return;editId=id;oldRevision=c.revision||1;fileLabel=c.fileLabel||'';setParty(K.data.parties.find(p=>p.id===c.partyId));
+ for(const [key,v] of Object.entries({type:c.type,status:c.status,no:c.no,title:c.title,signed:c.signed,start:c.start,end:c.end,contractAmount:c.contractAmount,monthlyAmount:c.monthlyAmount??'',billDay:c.billingDay||10,vat:c.vat||'taxable',renew:String(!!c.autoRenew),notice:c.noticeDays??30,memo:c.memo||''})){if($(key))$(key).value=v}
  $('type').disabled=true;typeChange();$('fileName').textContent=fileLabel?'첨부 파일명: '+fileLabel:'';
  $('scheduleEntries').replaceChildren();originalSchedules=K.data.schedules.filter(x=>x.contractId===id).map(x=>({...x}));for(const s of originalSchedules)scheduleLine(s);
  $('formTitle').textContent='계약 수정 · 버전 '+oldRevision;openFormDialog();
 }
 $('form').onsubmit=e=>{
  e.preventDefault();
+ if(!selectedParty())return formError('거래처 조회 버튼으로 거래처를 선택해주세요.');
  const type=value('type'),contractAmount=Number(value('contractAmount')),monthlyAmount=type==='maintenance'?Number(value('monthlyAmount')):null;
  if(value('end')<value('start'))return formError('계약 종료일은 시작일 이후여야 합니다.');
  if(!Number.isSafeInteger(contractAmount)||contractAmount<0||type==='maintenance'&&(!Number.isSafeInteger(monthlyAmount)||monthlyAmount<0))return formError('계약금액을 확인하세요.');
@@ -107,7 +161,7 @@ $('form').onsubmit=e=>{
 };
 function openFormDialog(){
  formDialog.hidden=false;document.body.classList.add('master-modal-open');
- $('partyId').focus();
+ $('lookupParty').focus();
 }
 function closeFormDialog(){
  formDialog.hidden=true;document.body.classList.remove('master-modal-open');
@@ -121,7 +175,7 @@ function detail(id){
  const c=K.data.contracts.find(x=>x.id===id);if(!c)return;
  currentDetailId=id;editId=id;
  const labels={draft:'작성 중',review:'검토 중',active:'진행 중',completed:'종료',terminated:'해지'};
- const pairs=[['계약번호',c.no],['계약명',c.title],['거래처',K.partyName(c.partyId)],['계약 유형',c.type==='maintenance'?'유지보수':'프로젝트'],
+ const pairs=[['계약번호',c.no],['계약명',c.title],['거래처',K.partyName(c.partyId)],['사업자등록번호',K.data.parties.find(p=>p.id===c.partyId)?.registration||'—'],['계약 유형',c.type==='maintenance'?'유지보수':'프로젝트'],
  ['계약 상태',labels[c.status]||c.status],['총 계약금액',K.money(c.contractAmount)],['계약일',c.signed],['계약 기간',c.start+' ~ '+c.end],
  ['부가세',c.vat],['자동갱신',c.autoRenew?'예':'아니오']];
  if(c.type==='maintenance')pairs.push(['월 청구금액',K.money(c.monthlyAmount)],['매월 청구일',String(c.billingDay||'—')+'일']);
@@ -163,8 +217,8 @@ $('searchStatus').onchange=draw;
 $('sortBy').onchange=draw;
 $('resetSearch').onclick=()=>{$('searchForm').reset();$('sortBy').value='latest';draw()};
 $('csv').onclick=()=>K.downloadCsv('THEKLAB_계약조회.csv',[
- ['계약번호','거래처','계약명','구분','계약금액','월 청구금액','계약일','시작일','종료일','상태'],
- ...visible.map(c=>[c.no,K.partyName(c.partyId),c.title,c.type,c.contractAmount,c.monthlyAmount||'',c.signed,c.start,c.end,c.status])
+ ['계약번호','거래처','사업자등록번호','계약명','구분','계약금액','월 청구금액','계약일','시작일','종료일','상태'],
+ ...visible.map(c=>[c.no,K.partyName(c.partyId),K.data.parties.find(p=>p.id===c.partyId)?.registration||'',c.title,c.type,c.contractAmount,c.monthlyAmount||'',c.signed,c.start,c.end,c.status])
 ]);
 $('clear').onclick=reset;$('type').onchange=typeChange;$('addSchedule').onclick=()=>scheduleLine();
 document.addEventListener('demo-data-change',draw);
