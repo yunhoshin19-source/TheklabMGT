@@ -153,3 +153,17 @@ assert.ok(voucherPickerHtml.includes('<option value="receipt">입금</option>'),
 assert.ok(voucherPickerJs.includes("if(type==='receipt')return formError("),'Reject forged manual receipt submissions');
 assert.ok(voucherPickerJs.includes("v.type==='receipt'"),'Existing receipt entries must be read-only');
 console.log('PASS manual receipt type removed, historical payment entries preserved');
+
+ // Dashboard is an in-place workflow, not cross-page navigation.
+const dashboardHtml=readFileSync(new URL('./dashboard.html',here),'utf8');
+const dashboardJs=readFileSync(new URL('./pages/dashboard.js',here),'utf8');
+const dashboardCss=readFileSync(new URL('./pages/dashboard.css',here),'utf8');
+assert.ok(dashboardHtml.includes('pages/dashboard.css'));
+for(const snippet of ['function openContract(', 'function openSchedule(', 'function openVoucher(', 'function voucherForm(', 'function openBillingAction(', 'function dayDialog(', 'function listDialog(', 'function render(', 'B.reconcile(', 'B.issue(', 'B.receive(', 'K.data.voucherEvents.push', 'K.save()', 'onclick=()=>voucherForm(null,date)']){
+ assert.ok(dashboardJs.includes(snippet),'Dashboard inline workflow missing '+snippet);
+}
+assert.ok(!dashboardJs.includes('location.href='));
+assert.ok(!dashboardJs.includes('location.replace('));
+assert.ok(dashboardHtml.includes('id="message"'));
+assert.ok(dashboardCss.includes('.dashboard-blank-action'));
+console.log('PASS inline dashboard editing, calendar detail and blank-date voucher workflows');
