@@ -142,3 +142,14 @@ for(const snippet of ['function setContract(contract)','function drawContractLoo
  assert.ok(voucherPickerJs.includes(snippet),'Voucher party-filtered optional picker missing '+snippet);
 }
 console.log('PASS voucher counterparty-based optional contract lookup');
+
+// Manual voucher registration offers billing/expense/payment only; historical receipts remain searchable.
+const manualVoucherForm=voucherPickerHtml.match(/<select id="type">([\s\S]*?)<\/select>/)?.[1]||'';
+assert.ok(manualVoucherForm.includes('value="billing"'));
+assert.ok(manualVoucherForm.includes('value="expense"'));
+assert.ok(manualVoucherForm.includes('value="payment"'));
+assert.ok(!manualVoucherForm.includes('value="receipt"'),'Manual entry must not offer receipt');
+assert.ok(voucherPickerHtml.includes('<option value="receipt">입금</option>'),'Existing receipts must remain queryable');
+assert.ok(voucherPickerJs.includes("if(type==='receipt')return formError("),'Reject forged manual receipt submissions');
+assert.ok(voucherPickerJs.includes("v.type==='receipt'"),'Existing receipt entries must be read-only');
+console.log('PASS manual receipt type removed, historical payment entries preserved');
