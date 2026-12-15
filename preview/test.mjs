@@ -101,3 +101,13 @@ for(const id of ['month','voucherSummary','partyId','contractId','receiptFile'])
  assert.ok(vHtml.includes('id="'+id+'"'),'Voucher field missing '+id);
 }
 console.log('PASS preserved installments, allocations, change history and voucher form');
+
+// Only one global message element; forms have independent error feedback.
+for(const page of ['contracts','vouchers']){
+ const html=readFileSync(new URL('./'+page+'.html',here),'utf8');
+ assert.equal((html.match(/id="message"/g)||[]).length,1,page+': duplicate status element');
+ assert.equal((html.match(/id="formMessage"/g)||[]).length,1,page+': modal error element missing');
+ const js=readFileSync(new URL('./pages/'+page+'.js',here),'utf8');
+ assert.ok(js.includes('function formError('),page+': modal validation feedback missing');
+}
+console.log('PASS separate inline form errors and global status messaging');
