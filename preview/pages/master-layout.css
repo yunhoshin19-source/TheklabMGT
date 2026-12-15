@@ -66,3 +66,18 @@ body[data-page="contracts"] .master-head,body[data-page="vouchers"] .master-head
 .contract-party-lookup .table-scroll table{min-width:650px}
 .contract-party-lookup .table-scroll th,.contract-party-lookup .table-scroll td{font-size:12px}
 @media(max-width:620px){.contract-lookup-search{grid-template-columns:minmax(0,1fr)}.contract-party-selection{grid-template-columns:minmax(0,1fr) auto}.contract-party-lookup{max-height:95dvh}}
+
+/* Voucher entry: optional counterparty-scoped contract lookup, no unfiltered dropdown. */
+.voucher-contract-selection{display:flex;align-items:center;gap:7px;min-width:0}
+.voucher-contract-selection input{flex:1;min-width:0;background:#f6f8fc!important;color:#344963}
+.voucher-contract-selection .btn{height:40px;white-space:nowrap;padding:0 11px;font-size:12px}
+#contractHelp{margin:7px 0 0}
+#contractLookupDialog{z-index:75}
+.voucher-contract-lookup{width:min(900px,100%);max-height:90dvh;overflow:auto}
+.contract-lookup-toolbar{display:grid;grid-template-columns:minmax(220px,1fr) auto;gap:10px;align-items:end;margin:8px 0 15px}
+.contract-lookup-toolbar .field{min-width:0}
+.contract-lookup-toolbar .field label{display:block;font-size:12px;margin-bottom:7px;font-weight:750}
+.contract-lookup-toolbar input{height:40px;width:100%;max-width:100%;border:1px solid #d6e0ed;border-radius:8px;padding:0 12px;font-size:13px}
+.contract-lookup-toolbar>.btn{height:40px}
+.voucher-contract-lookup table{min-width:700px}
+@media(max-width:620px){.voucher-contract-selection{flex-wrap:wrap}.voucher-contract-selection input{flex:1 1 100%}.voucher-contract-selection .btn{flex:1}.contract-lookup-toolbar{grid-template-columns:minmax(0,1fr)}.voucher-contract-lookup{max-height:95dvh}}
