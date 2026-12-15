@@ -72,6 +72,8 @@ function reconcile(db,contractId,nextSchedules,previousSchedules){
   if(s.type!=='receipt'){
    const oldVoucher=bill(db,s);
    if(oldVoucher)db.vouchers.splice(db.vouchers.indexOf(oldVoucher),1);
+   if(old&&['title','date','amount','type'].some(k=>String(old[k]??'')!==String(s[k]??'')))
+    log(db,s,'SCHEDULE_UPDATED',old,{...s,autoBillingRemoved:!!oldVoucher});
    continue;
   }
   const v=ensureBilling(db,s);
