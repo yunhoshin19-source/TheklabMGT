@@ -18,6 +18,7 @@ const seed={
 function clone(x){return JSON.parse(JSON.stringify(x))}
 function load(){try{let d=JSON.parse(localStorage.getItem(KEY));return d&&Array.isArray(d.contracts)&&Array.isArray(d.vouchers)&&Array.isArray(d.parties)?d:clone(seed)}catch{return clone(seed)}}
 let state=load();
+if(window.BillingFlow?.ensureAll(state))localStorage.setItem(KEY,JSON.stringify(state));
 function save(){localStorage.setItem(KEY,JSON.stringify(state));document.dispatchEvent(new Event('demo-data-change'))}
 function reset(){state=clone(seed);save()}
 function id(prefix){return prefix+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7)}
