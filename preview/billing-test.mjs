@@ -75,3 +75,30 @@ assert.equal(data.vouchers.filter(v=>v.type==='billing').length,1);
 assert.ok(data.billingEvents.some(e=>e.scheduleId==='s2'&&e.action==='SCHEDULE_REMOVED'));
 console.log('PASS new schedule insertion and unissued schedule removal do not create orphan invoices');
 console.log('ALL CONTRACT BILLING WORKFLOW TESTS PASSED');
+
+
+// Legacy sample receipts have no verified tax invoice issuance event.
+const legacy={
+ contracts:[{id:'cl',partyId:'pl',title:'이관 계약',type:'project'}],
+ parties:[{id:'pl',name:'이관 거래처'}],
+ schedules:[{id:'sl',contractId:'cl',title:'선수금',type:'receipt',date:'2026-11-10',amount:800000}],
+ vouchers:[{id:'legacy-receipt',date:'2026-11-12',type:'receipt',amount:300000,status:'approved'}],
+ allocations:[{id:'al-legacy',scheduleId:'sl',voucherId:'legacy-receipt',amount:300000}],histories:[],billingEvents:[]
+};
+assert.equal(flow.ensureAll(legacy),true);
+const migrated=flow.bill(legacy,legacy.schedules[0]);
+assert.equal(migrated.invoiceIssuedOn,null,'do not invent an invoice date from historic receipt');
+assert.equal(flow.stage(legacy,legacy.schedules[0]),'open','needs verified invoice issue');
+assert.ok(legacy.billingEvents.some(e=>e.action==='LEGACY_RECEIPT_IMPORTED'&&e.effectiveDate==='2026-11-12'));
+flow.issue(legacy,'sl','2026-12-28');
+assert.equal(flow.stage(legacy,legacy.schedules[0]),'issued');
+assert.equal(flow.receiptTotal(legacy,legacy.schedules[0]),300000,'preserve actual historical payment allocation');
+console.log('PASS preserve legacy payments without inventing invoice issue dates');
+
+const another={id:'s-unissued',contractId:'cl',title:'정산',type:'receipt',date:'2027-01-01',amount:10000};
+flow.reconcile(legacy,'cl',[legacy.schedules[0],another],[legacy.schedules[0]]);
+const changed={...another,type:'milestone'};
+flow.reconcile(legacy,'cl',[legacy.schedules[0],changed],[legacy.schedules[0],another]);
+assert.equal(flow.bill(legacy,changed),undefined);
+assert.ok(legacy.billingEvents.some(x=>x.scheduleId===changed.id&&x.action==='SCHEDULE_UPDATED'));
+console.log('PASS schedule type change removes unissued auto-billing and records modification');
