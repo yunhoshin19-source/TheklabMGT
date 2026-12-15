@@ -4,16 +4,74 @@ let editing=null,fileLabel='',currentDetail=null,visible=[];
 const formDialog=$('formDialog'),detailDialog=$('detailDialog');
 const typeName={billing:'청구',receipt:'입금',expense:'매입·비용',payment:'지급'};
 function formError(message){$('formMessage').textContent=message;$('formMessage').className='message bad'}
-function fillOptions(){
- const party=$('partyId'),contract=$('contractId'),partyValue=party.value,contractValue=contract.value;
- party.replaceChildren(new Option('선택 안 함',''));
- contract.replaceChildren(new Option('계약 미연결',''));
- for(const p of K.data.parties)party.add(new Option(p.name,p.id));
- for(const c of K.data.contracts)contract.add(new Option(c.title,c.id));
- party.value=partyValue||'';contract.value=contractValue||'';
+function setContract(contract){
+ $('contractId').value=contract?.id||'';
+ $('contractName').value=contract?contract.no+' · '+contract.title:'';
+ $('clearContract').hidden=!contract;
 }
+function fillOptions(){
+ const party=$('partyId'),selected=party.value;
+ party.replaceChildren(new Option('선택 안 함',''));
+ for(const p of K.data.parties)party.add(new Option(p.name,p.id));
+ party.value=selected||'';
+ if(!K.data.parties.some(p=>p.id===party.value))party.value='';
+ const linked=K.data.contracts.find(c=>c.id===$('contractId').value&&c.partyId===party.value);
+ setContract(linked||null);
+}
+function drawContractLookup(){
+ const partyId=$('partyId').value,term=$('contractLookupTerm').value.trim().toLocaleLowerCase('ko-KR');
+ const matched=K.data.contracts.filter(c=>c.partyId===partyId&&(!term||
+  [c.no,c.title].some(x=>String(x||'').toLocaleLowerCase('ko-KR').includes(term))
+ )).sort((a,b)=>(b.signed||b.start).localeCompare(a.signed||a.start));
+ $('contractLookupCount').textContent='해당 거래처 계약 '+K.data.contracts.filter(c=>c.partyId===partyId).length+'건 · 조회 '+matched.length+'건';
+ const tbody=$('contractLookupRows');tbody.replaceChildren();
+ const names={draft:'작성 중',review:'검토 중',active:'진행 중',completed:'종료',terminated:'해지'};
+ for(const c of matched){
+  const tr=document.createElement('tr');
+  for(const v of [c.no,c.title,c.type==='maintenance'?'유지보수':'프로젝트',names[c.status]||c.status,K.money(c.contractAmount)]){
+   const td=document.createElement('td');td.textContent=v;tr.append(td);
+  }
+  const td=document.createElement('td'),select=document.createElement('button');
+  select.className='btn primary';select.type='button';select.textContent='선택';
+  select.onclick=()=>{setContract(c);closeContractLookup();$('formMessage').textContent=''};
+  td.append(select);tr.append(td);tbody.append(tr);
+ }
+ $('contractLookupEmpty').hidden=matched.length>0;
+}
+function openContractLookup(){
+ const party=K.data.parties.find(p=>p.id===$('partyId').value);
+ if(!party){
+  formError('먼저 거래처를 선택해주세요.');
+  $('partyId').focus();return;
+ }
+ $('formMessage').textContent='';
+ $('lookupPartyLabel').textContent=party.name+'의 계약만 조회합니다.';
+ $('contractLookupTerm').value='';
+ drawContractLookup();$('contractLookupDialog').hidden=false;
+ $('contractLookupTerm').focus();
+}
+function closeContractLookup(){
+ $('contractLookupDialog').hidden=true;$('lookupContract').focus();
+}
+$('partyId').onchange=()=>{setContract(null);$('formMessage').textContent=''};
+$('lookupContract').onclick=openContractLookup;
+$('clearContract').onclick=()=>{setContract(null);$('lookupContract').focus()};
+$('closeContractLookup').onclick=closeContractLookup;
+$('cancelContractLookup').onclick=closeContractLookup;
+$('contractLookupNone').onclick=()=>{setContract(null);closeContractLookup()};
+$('contractLookupTerm').oninput=drawContractLookup;
+$('resetContractLookup').onclick=()=>{$('contractLookupTerm').value='';drawContractLookup();$('contractLookupTerm').focus()};
+$('contractLookupDialog').addEventListener('click',e=>{if(e.target===$('contractLookupDialog'))closeContractLookup()});
+$('contractLookupDialog').addEventListener('keydown',e=>{
+ if(e.key==='Escape'){e.stopPropagation();closeContractLookup();return}
+ if(e.key!=='Tab')return;
+ const items=[...$('contractLookupDialog').querySelectorAll('button:not([disabled]),input:not([disabled])')];
+ if(e.shiftKey&&document.activeElement===items[0]){e.preventDefault();items.at(-1).focus()}
+ else if(!e.shiftKey&&document.activeElement===items.at(-1)){e.preventDefault();items[0].focus()}
+});
+
 function reset(){
- editing=null;fileLabel='';$('form').reset();fillOptions();
+ editing=null;fileLabel='';$('form').reset();$('partyId').value='';setContract(null);fillOptions();
  $('date').value=new URLSearchParams(location.search).get('date')?.match(/^\d{4}-\d{2}-\d{2}$/)?.[0]||'2026-11-18';
  $('formTitle').textContent='전표 등록';$('receiptName').textContent='';$('message').textContent='';$('formMessage').textContent='';
 }
@@ -120,7 +178,9 @@ function edit(id){
  const v=K.data.vouchers.find(x=>x.id===id);if(!v)return;
  if(v.sourceScheduleId){K.showMessage('계약과 연결된 청구·입금 전표는 계약 일정 및 단계별 처리에서 변경해주세요.',false);return}
  editing=id;fillOptions();
- for(const [k,x] of Object.entries({date:v.date,type:v.type,title:v.title,amount:v.amount,partyId:v.partyId||'',contractId:v.contractId||'',vat:v.vat||0,status:v.status,invoice:String(!!v.invoice),memo:v.memo||''}))$(k).value=x;
+ for(const [k,x] of Object.entries({date:v.date,type:v.type,title:v.title,amount:v.amount,partyId:v.partyId||'',vat:v.vat||0,status:v.status,invoice:String(!!v.invoice),memo:v.memo||''}))$(k).value=x;
+ const linked=K.data.contracts.find(c=>c.id===v.contractId&&c.partyId===v.partyId);
+ setContract(linked||null);
  fileLabel=v.receipt||'';$('receiptName').textContent=fileLabel?'파일명: '+fileLabel+' (원본 파일은 저장되지 않음)':'';
  $('formTitle').textContent='전표 수정';openForm();
 }
@@ -129,6 +189,10 @@ function handleSave(e){
  const amount=Number($('amount').value),vat=Number($('vat').value);
  if(!Number.isSafeInteger(amount)||amount<0||!Number.isSafeInteger(vat)||vat<0)return formError('금액을 확인하세요.');
  const type=$('type').value,prior=K.data.vouchers.find(x=>x.id===editing);
+ const chosen=$('contractId').value;
+ if(chosen&&!K.data.contracts.some(c=>c.id===chosen&&c.partyId===$('partyId').value)){
+  return formError('선택한 연계계약이 거래처와 일치하지 않습니다. 다시 조회하여 선택해주세요.');
+ }
  if(prior?.sourceScheduleId)return formError('계약 연동 전표는 직접 수정할 수 없습니다.');
  if(prior&&K.data.allocations.some(x=>x.voucherId===prior.id)){
   if(type!==prior.type||amount!==prior.amount||$('date').value!==prior.date)return formError('입금 일정과 연결된 전표는 금액·일자·종류 변경이 제한됩니다.');
