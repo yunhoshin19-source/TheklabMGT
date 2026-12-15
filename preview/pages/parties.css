@@ -64,3 +64,27 @@ body[data-page="parties"] .table-scroll td{font-size:12px;line-height:1.5}
  body[data-page="parties"] .party-panel-heading > .actions{width:100%}
  body[data-page="parties"] .party-sort{flex:1;min-width:140px;max-width:210px}
 }
+
+/* Expanded company master form, accessible scroll within viewport */
+body[data-page="parties"] .party-form-modal{
+ width:min(850px,100%);max-height:min(92dvh,900px);overflow-y:auto;
+ overscroll-behavior:contain;padding:24px
+}
+body[data-page="parties"] .party-form-modal .form-grid{gap:15px 18px}
+body[data-page="parties"] .party-form-modal .field{min-width:0}
+body[data-page="parties"] .party-form-modal .field input,
+body[data-page="parties"] .party-form-modal .field select,
+body[data-page="parties"] .party-form-modal .field textarea{
+ min-height:40px;font-size:13px;line-height:1.4;max-width:100%
+}
+body[data-page="parties"] .party-form-modal .field label{font-size:12px}
+body[data-page="parties"] #residentNumber{
+ background:#f1f4f8;color:#7a8798;cursor:not-allowed
+}
+body[data-page="parties"] #licenseHint{margin:7px 0 0}
+@media(max-width:600px){
+ body[data-page="parties"] .party-form-modal{padding:18px;max-height:95dvh}
+ body[data-page="parties"] .party-form-modal .form-grid{
+  grid-template-columns:minmax(0,1fr);gap:12px
+ }
+}
