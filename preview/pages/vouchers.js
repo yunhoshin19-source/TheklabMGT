@@ -35,7 +35,7 @@ function billingLabel(v){
 }
 function billingLogHtml(v){
  const events=K.data.billingEvents.filter(x=>x.scheduleId===v.sourceScheduleId).slice().reverse();
- const actions={OPEN:'오픈',SCHEDULE_UPDATED:'일정 수정',SCHEDULE_REMOVED:'일정 삭제',INVOICE_ISSUED:'세금계산서발행',PARTIAL_RECEIPT:'부분 입금',PAID:'입금처리'};
+ const actions={OPEN:'오픈',SCHEDULE_UPDATED:'일정 수정',SCHEDULE_REMOVED:'일정 삭제',INVOICE_ISSUED:'세금계산서발행',PARTIAL_RECEIPT:'부분 입금',PAID:'입금처리',LEGACY_RECEIPT_IMPORTED:'기존 입금기록 이관',LEGACY_INVOICE_DATE_UNVERIFIED:'발행일 재확인'};
  return events.length?events.map(e=>'<div class="history-row"><b>'+K.esc(e.effectiveDate)+' · '+K.esc(actions[e.action]||e.action)+'</b><span class="help"> · 변경 기록 '+K.esc(new Date(e.at).toLocaleString('ko-KR'))+'</span><details><summary>변경 상세 보기</summary><pre>'+K.esc(JSON.stringify({before:e.before,after:e.after},null,2))+'</pre></details></div>').join(''):'<p class="help">로그가 없습니다.</p>';
 }
 function processBilling(v,action){
