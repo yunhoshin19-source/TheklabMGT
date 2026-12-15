@@ -2,6 +2,7 @@
 (function(global){
 'use strict';
 const now=()=>new Date().toISOString();
+const today=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day};
 const clone=x=>JSON.parse(JSON.stringify(x));
 const key=(s)=>String(s.id);
 function init(db){db.billingEvents??=[];db.schedules??=[];db.vouchers??=[];db.allocations??=[];db.histories??=[];}
@@ -15,7 +16,7 @@ function stage(db,s){
 }
 const labels={open:'오픈',issued:'세금계산서발행',paid:'입금처리'};
 function log(db,s,action,before,after,effectiveDate){
- const at=now(),entry={id:'be-'+Math.random().toString(36).slice(2),scheduleId:s.id,contractId:s.contractId,action,at,effectiveDate:effectiveDate||at.slice(0,10),before:clone(before??null),after:clone(after??null)};
+ const at=now(),entry={id:'be-'+Math.random().toString(36).slice(2),scheduleId:s.id,contractId:s.contractId,action,at,effectiveDate:effectiveDate||today(),before:clone(before??null),after:clone(after??null)};
  db.billingEvents.push(entry);
  db.histories.push({id:'bh-'+Math.random().toString(36).slice(2),contractId:s.contractId,at,action:'BILLING_'+action,before:entry.before,after:entry.after,effectiveDate:entry.effectiveDate});
  return entry;
@@ -27,9 +28,9 @@ function ensureBilling(db,s,{record=true}={}){
  if(!c)return null;
  let v=bill(db,s);
  if(!v){
-  v={id:'bill-'+s.id,sourceScheduleId:s.id,contractId:s.contractId,partyId:c.partyId,type:'billing',title:c.title+' · '+s.title+' 청구',date:s.date,amount:s.amount,vat:0,invoice:false,openedOn:now().slice(0,10),invoiceIssuedOn:null,status:'draft',receipt:'',memo:'계약 입금일정 자동 생성',billingStage:'open'};
+  v={id:'bill-'+s.id,sourceScheduleId:s.id,contractId:s.contractId,partyId:c.partyId,type:'billing',title:c.title+' · '+s.title+' 청구',date:s.date,amount:s.amount,vat:0,invoice:false,openedOn:today(),invoiceIssuedOn:null,status:'draft',receipt:'',memo:'계약 입금일정 자동 생성',billingStage:'open'};
   db.vouchers.push(v);
-  if(record)log(db,s,'OPEN',null,{stage:'open',scheduledDate:s.date,amount:s.amount,voucherId:v.id},now().slice(0,10));
+  if(record)log(db,s,'OPEN',null,{stage:'open',scheduledDate:s.date,amount:s.amount,voucherId:v.id},today());
  }
  return v;
 }
@@ -97,7 +98,7 @@ function ensureAll(db){
   const existing=bill(db,s);
   if(existing){
    if(!existing.openedOn){
-    existing.openedOn=db.billingEvents.find(e=>e.scheduleId===s.id&&e.action==='OPEN')?.effectiveDate||now().slice(0,10);
+    existing.openedOn=db.billingEvents.find(e=>e.scheduleId===s.id&&e.action==='OPEN')?.effectiveDate||today();
     changed=true;
    }
    // Previous preview builds guessed an invoice date from a legacy receipt.
@@ -162,5 +163,5 @@ function receive(db,scheduleId,date,amount,title){
  log(db,s,full?'PAID':'PARTIAL_RECEIPT',{stage:'issued',paid:paid-amountN},{stage:v.billingStage,paid,amount:amountN,receiptVoucherId:receipt.id,receiptDate:date},date);
  return receipt;
 }
-global.BillingFlow={init,bill,stage,labels,validateReconcile,reconcile,ensureAll,issue,receive,receiptTotal,log};
+global.BillingFlow={init,bill,stage,labels,today,validateReconcile,reconcile,ensureAll,issue,receive,receiptTotal,log};
 })(typeof window!=='undefined'?window:globalThis);
