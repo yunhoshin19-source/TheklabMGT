@@ -26,6 +26,11 @@ jobs:
         uses: actions/configure-pages@v5
         with:
           enablement: true
+      - name: Verify expanded preview assets
+        run: |
+          test -f preview/parties.html
+          test -f preview/pages/parties.js
+          test -f preview/pages/parties.css
       - name: Upload static preview only
         uses: actions/upload-pages-artifact@v3
         with:
