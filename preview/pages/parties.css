@@ -1,0 +1,66 @@
+/* Page-specific counterparties UI — loaded after demo.css to avoid stale shared layout */
+body[data-page="parties"] .party-search-panel{padding:20px 22px}
+body[data-page="parties"] .party-panel-heading{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:12px 18px;flex-wrap:wrap;margin-bottom:16px
+}
+body[data-page="parties"] .party-panel-heading > div:first-child{min-width:0}
+body[data-page="parties"] .party-panel-heading h2{font-size:17px;line-height:1.4;margin:0 0 5px}
+body[data-page="parties"] .party-panel-heading p{font-size:12px;line-height:1.5;margin:0}
+body[data-page="parties"] .party-search-form{
+  display:grid !important;
+  grid-template-columns:180px minmax(250px,1fr) auto !important;
+  column-gap:12px;row-gap:10px;align-items:end;
+  width:100%;margin:0
+}
+body[data-page="parties"] .party-search-form > .field{min-width:0}
+body[data-page="parties"] .party-search-form .field label{
+  display:block;margin-bottom:7px;font-size:12px;line-height:1.3;
+  font-weight:750;color:#344963
+}
+body[data-page="parties"] .party-search-form :is(select,input),
+body[data-page="parties"] .party-sort{
+  box-sizing:border-box;display:block;width:100%;height:40px;
+  min-height:40px;max-width:100%;margin:0;
+  padding:0 13px;background-color:#fff;border:1px solid #d6e0ed;
+  border-radius:8px;color:#263c59;font-size:13px;
+  font-weight:500;line-height:1.35;letter-spacing:0;
+}
+body[data-page="parties"] .party-search-form input::placeholder{
+  color:#94a3b8;font-size:12px;text-overflow:ellipsis
+}
+body[data-page="parties"] .party-search-form select,
+body[data-page="parties"] .party-sort{padding-right:30px;cursor:pointer}
+body[data-page="parties"] .party-search-form option,
+body[data-page="parties"] .party-sort option{font-size:13px;font-weight:500}
+body[data-page="parties"] .party-search-actions{
+  display:flex;align-items:center;gap:7px;justify-content:flex-start;padding:0
+}
+body[data-page="parties"] .party-search-actions .btn{
+  min-width:70px;height:40px;padding:0 14px;font-size:13px
+}
+body[data-page="parties"] #addParty{height:40px;font-size:13px;padding:0 16px}
+body[data-page="parties"] .party-sort{width:160px;min-width:160px}
+body[data-page="parties"] .party-sort-label{font-size:12px;white-space:nowrap}
+body[data-page="parties"] .party-panel-heading > .actions{gap:9px;flex-wrap:wrap}
+body[data-page="parties"] #exportCsv{height:40px}
+body[data-page="parties"] .table-scroll{width:100%;overflow-x:auto}
+body[data-page="parties"] .table-scroll table{min-width:880px}
+body[data-page="parties"] .table-scroll th{font-size:12px;line-height:1.5}
+body[data-page="parties"] .table-scroll td{font-size:12px;line-height:1.5}
+@media(max-width:1100px){
+ body[data-page="parties"] .party-search-form{
+  grid-template-columns:minmax(145px,180px) minmax(180px,1fr) !important
+ }
+ body[data-page="parties"] .party-search-actions{grid-column:1/-1}
+}
+@media(max-width:600px){
+ body[data-page="parties"] .party-search-panel{padding:16px}
+ body[data-page="parties"] .party-search-form{grid-template-columns:minmax(0,1fr) !important}
+ body[data-page="parties"] .party-search-text,body[data-page="parties"] .party-search-actions{grid-column:1}
+ body[data-page="parties"] .party-search-actions .btn{flex:1}
+ body[data-page="parties"] .party-panel-heading{align-items:stretch}
+ body[data-page="parties"] .party-panel-heading #addParty{width:100%}
+ body[data-page="parties"] .party-panel-heading > .actions{width:100%}
+ body[data-page="parties"] .party-sort{flex:1;min-width:140px;max-width:210px}
+}
