@@ -111,3 +111,19 @@ for(const page of ['contracts','vouchers']){
  assert.ok(js.includes('function formError('),page+': modal validation feedback missing');
 }
 console.log('PASS separate inline form errors and global status messaging');
+
+// Contract counterparty selection is a lookup dialog, not a dropdown.
+const contractHtml=readFileSync(new URL('./contracts.html',here),'utf8');
+const contractJs=readFileSync(new URL('./pages/contracts.js',here),'utf8');
+for(const id of ['partyLookupDialog','partyLookupTerm','partyLookupType','partyLookupRows','partyLookupCount','partyLookupEmpty','lookupParty','partyName','partyRegistration','partyId']){
+ assert.ok(contractHtml.includes('id="'+id+'"'),'Missing party selector: '+id);
+}
+assert.ok(contractHtml.includes('<input type="hidden" id="partyId">'));
+assert.ok(!contractHtml.includes('<select id="partyId"'));
+assert.ok(contractHtml.includes('<th>사업자등록번호</th>'));
+for(const func of ['function openPartyLookup()','function closePartyLookup()','function drawPartyLookup()','function setParty(p)','function selectedParty()']){
+ assert.ok(contractJs.includes(func),'Missing party lookup flow: '+func);
+}
+assert.ok(contractJs.includes("if(!selectedParty())"),'Contract must require selected master party');
+assert.ok(contractJs.includes("registration||''"),'Contract search should include business number');
+console.log('PASS lookup-select counterparty and business number column');
