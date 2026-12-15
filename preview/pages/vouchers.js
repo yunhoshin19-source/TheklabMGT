@@ -168,5 +168,5 @@ $('csv').onclick=()=>K.downloadCsv('THEKLAB_전표조회.csv',[
  ...visible.map(v=>[v.date,v.type,v.title,K.partyName(v.partyId),v.amount,v.vat,billingLabel(v),v.openedOn||'',v.invoiceIssuedOn||'',v.paidOn||'',v.receipt||''])
 ]);
 document.addEventListener('demo-data-change',draw);
-$('month').value=new URLSearchParams(location.search).get('date')?.slice(0,7)||'2026-11';
+$('month').value=new URLSearchParams(location.search).get('date')?.slice(0,7)||'';
 reset();draw();
