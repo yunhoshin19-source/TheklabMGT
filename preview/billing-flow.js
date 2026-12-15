@@ -62,6 +62,11 @@ function reconcile(db,contractId,nextSchedules,previousSchedules){
  for(const s of nextSchedules)db.schedules.push({...s,contractId});
  for(const s of nextSchedules){
   const old=original.find(x=>x.id===s.id);
+  if(s.type!=='receipt'){
+   const oldVoucher=bill(db,s);
+   if(oldVoucher)db.vouchers.splice(db.vouchers.indexOf(oldVoucher),1);
+   continue;
+  }
   const v=ensureBilling(db,s);
   if(!v)continue;
   const c=db.contracts.find(c=>c.id===contractId);
@@ -81,7 +86,16 @@ function ensureAll(db){
  for(const s of db.schedules){
   if(s.type!=='receipt'||bill(db,s))continue;
   const v=ensureBilling(db,s,{record:true});
-  if(v)changed=true;
+  if(v){
+   const paid=receiptTotal(db,s);
+   if(paid>0){
+    v.invoiceIssuedOn=v.invoiceIssuedOn||db.vouchers.find(x=>db.allocations.some(a=>a.scheduleId===s.id&&a.voucherId===x.id))?.date||s.date;
+    v.invoice=true;v.status='approved';
+    v.billingStage=paid>=s.amount?'paid':'issued';
+    if(paid>=s.amount)v.paidOn=v.invoiceIssuedOn;
+   }
+   changed=true;
+  }
  }
  return changed;
 }
