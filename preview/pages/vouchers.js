@@ -74,7 +74,7 @@ function draw(){
   const stage=v.sourceScheduleId?billingLabel(v):(v.status==='approved'?'확정':'임시저장');
   status.className='master-status '+(stage==='입금처리'?'active':v.status);status.textContent=stage;
   state.append(status);tr.append(state);
-  const dates=document.createElement('td');dates.textContent=v.sourceScheduleId&&v.type==='billing'?(v.invoiceIssuedOn||'—')+' / '+(v.paidOn||'—'):'—';tr.append(dates);
+  const dates=document.createElement('td');dates.textContent=v.sourceScheduleId&&v.type==='billing'?(v.openedOn||'—')+' / '+(v.invoiceIssuedOn||'—')+' / '+(v.paidOn||'—'):'—';tr.append(dates);
   const action=document.createElement('td');action.className='master-actions';
   const show=document.createElement('button');show.type='button';show.className='btn';show.textContent='상세';show.onclick=()=>detail(v.id);
   const editBtn=document.createElement('button');editBtn.type='button';editBtn.className='btn';editBtn.textContent='수정';editBtn.onclick=()=>edit(v.id);
@@ -97,7 +97,7 @@ function detail(id){
  const pairs=[['전표 종류',typeName[v.type]||v.type],['전표명',v.title],['전표일자',v.date],
  ['공급가액',K.money(v.amount)],['부가세',K.money(v.vat)],['상태',v.status==='approved'?'확정':'임시저장'],
  ['거래처',K.partyName(v.partyId)],['연계 계약',K.data.contracts.find(c=>c.id===v.contractId)?.title||'—'],
- ['세금계산서',v.invoice?'발행':'미발행'],['세금계산서 발행일',v.invoiceIssuedOn||'—'],['입금완료일',v.paidOn||'—'],
+ ['세금계산서',v.invoice?'발행':'미발행'],['오픈일',v.openedOn||'—'],['세금계산서 발행일',v.invoiceIssuedOn||'—'],['입금완료일',v.paidOn||'—'],
  ['청구 처리 상태',billingLabel(v)],['증빙파일',v.receipt? v.receipt+' (파일명만 보관)':'첨부 없음'],['메모',v.memo||'—']];
  const grid=document.createElement('div');grid.className='master-info-grid';
  for(const [label,data] of pairs){
@@ -164,8 +164,8 @@ $('month').onchange=draw;
 $('sortBy').onchange=draw;
 $('resetSearch').onclick=()=>{$('searchForm').reset();$('sortBy').value='recent';draw()};
 $('csv').onclick=()=>K.downloadCsv('THEKLAB_전표조회.csv',[
- ['일자','구분','전표명','거래처','공급가액','부가세','상태','세금계산서발행일','입금완료일','증빙파일명'],
- ...visible.map(v=>[v.date,v.type,v.title,K.partyName(v.partyId),v.amount,v.vat,billingLabel(v),v.invoiceIssuedOn||'',v.paidOn||'',v.receipt||''])
+ ['일자','구분','전표명','거래처','공급가액','부가세','상태','오픈일','세금계산서발행일','입금완료일','증빙파일명'],
+ ...visible.map(v=>[v.date,v.type,v.title,K.partyName(v.partyId),v.amount,v.vat,billingLabel(v),v.openedOn||'',v.invoiceIssuedOn||'',v.paidOn||'',v.receipt||''])
 ]);
 document.addEventListener('demo-data-change',draw);
 $('month').value=new URLSearchParams(location.search).get('date')?.slice(0,7)||'2026-11';
