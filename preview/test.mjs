@@ -66,3 +66,38 @@ assert.ok(!attachJs.includes('fetch('),'Attachments must not be sent over networ
 assert.ok(loginHtml.includes('party-attachments.js'));
 assert.ok(loginJs.includes('PartyAttachments.clear('));
 console.log('PASS document previews, local-only IndexedDB and reset wiring');
+
+
+// Contract and voucher masters use the same list-first pattern as counterparties.
+for(const page of ['contracts','vouchers']){
+ const html=readFileSync(new URL('./'+page+'.html',here),'utf8');
+ const js=readFileSync(new URL('./pages/'+page+'.js',here),'utf8');
+ const shared=readFileSync(new URL('./pages/master-layout.css',here),'utf8');
+ for(const id of ['searchForm','searchType','searchTerm','resetSearch','sortBy','csv','createBtn','rows','resultCount','emptyState','formDialog','closeForm','cancelForm','form','detailDialog','closeDetail','closeDetailBottom','editFromDetail','detailTitle']){
+  assert.ok(html.includes('id="'+id+'"'),page+': missing '+id);
+ }
+ assert.ok(html.includes('master-layout.css'),page+': missing shared layout');
+ assert.ok(html.includes('role="search"'),page+': missing search landmark');
+ assert.ok(html.includes('aria-modal="true"'),page+': missing modal landmark');
+ assert.ok(js.includes("function draw()"),page+': missing list search implementation');
+ assert.ok(js.includes("function detail("),page+': missing detail implementation');
+ assert.ok(js.includes("function edit("),page+': missing edit implementation');
+ assert.ok(js.includes("closeForm"),page+': missing close handler');
+ assert.ok(js.includes("K.save()"),page+': missing demo save');
+ assert.ok(shared.includes(".master-search"),'missing search layout styles');
+ assert.ok(shared.includes(".master-form-modal"),'missing responsive modal styles');
+ console.log('PASS '+page+' query/list and modal flow wiring');
+}
+const cJs=readFileSync(new URL('./pages/contracts.js',here),'utf8');
+const cHtml=readFileSync(new URL('./contracts.html',here),'utf8');
+for(const feature of ['receiptModal','payments()','history()','master-schedule-row','K.data.allocations','K.data.histories']){
+ assert.ok(cJs.includes(feature),'Contract feature missing: '+feature);
+}
+for(const id of ['scheduleEntries','paymentPanel','historyPanel','contractSummary']){
+ assert.ok(cHtml.includes('id="'+id+'"'),'Contract details missing '+id);
+}
+const vHtml=readFileSync(new URL('./vouchers.html',here),'utf8');
+for(const id of ['month','voucherSummary','partyId','contractId','receiptFile']){
+ assert.ok(vHtml.includes('id="'+id+'"'),'Voucher field missing '+id);
+}
+console.log('PASS preserved installments, allocations, change history and voucher form');
