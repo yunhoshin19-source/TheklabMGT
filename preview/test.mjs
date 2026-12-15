@@ -90,7 +90,7 @@ for(const page of ['contracts','vouchers']){
 }
 const cJs=readFileSync(new URL('./pages/contracts.js',here),'utf8');
 const cHtml=readFileSync(new URL('./contracts.html',here),'utf8');
-for(const feature of ['receiptModal','payments()','history()','master-schedule-row','K.data.allocations','K.data.histories']){
+for(const feature of ['receiptModal','payments()','history()','master-schedule-row','BillingFlow.receive','K.data.histories']){
  assert.ok(cJs.includes(feature),'Contract feature missing: '+feature);
 }
 for(const id of ['scheduleEntries','paymentPanel','historyPanel','contractSummary']){
