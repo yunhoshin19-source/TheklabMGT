@@ -70,7 +70,7 @@ function draw(){
  const type=$('searchType').value,status=$('searchStatus').value,sort=$('sortBy').value;
  visible=K.data.contracts.filter(c=>
   (!type||c.type===type)&&(!status||c.status===status)&&
-  (!text||[c.no,c.title,K.partyName(c.partyId),c.memo].some(v=>String(v||'').toLocaleLowerCase('ko-KR').includes(text)))
+  (!text||[c.no,c.title,K.partyName(c.partyId),K.data.parties.find(p=>p.id===c.partyId)?.registration,c.memo].some(v=>String(v||'').toLocaleLowerCase('ko-KR').includes(text)))
  );
  visible.sort((a,b)=>sort==='name'?a.title.localeCompare(b.title,'ko')
    :sort==='amount'?Number(b.contractAmount)-Number(a.contractAmount)
