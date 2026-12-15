@@ -7,16 +7,26 @@ const normalize=s=>String(s??'').toLocaleLowerCase('ko-KR').replace(/\s+/g,' ').
 const digits=s=>String(s??'').replace(/\D/g,'');
 const linked=p=>K.data.contracts.filter(c=>c.partyId===p.id);
 const typeLabel=type=>type==='business'?'사업자':'개인';
+const extraFields=['address','corporateNumber','businessType','businessItem','representative','mainPhone','contactPhone','taxEmail'];
 function fieldValues(p){
  $('kind').value=p?.type||'business';$('name').value=p?.name||'';
  $('registration').value=p?.registration||'';$('contact').value=p?.contact||'';
- $('email').value=p?.email||'';$('phone').value=p?.phone||'';$('note').value=p?.note||'';
+ $('email').value=p?.email||'';$('note').value=p?.note||'';
+ for(const id of extraFields)$(id).value=p?.[id]||'';
+ // Existing saved demo contacts used 'phone'; retain compatibility on edit.
+ if(!p?.contactPhone)$('contactPhone').value=p?.phone||'';
+ $('licenseFile').value='';
+ $('licenseHint').textContent=p?.licenseFileName
+   ?'데모 첨부 파일명: '+p.licenseFileName+' (파일 자체는 보관하지 않음)'
+   :'데모에서는 파일 내용 없이 파일명만 표시합니다. 실제 사업자등록증은 첨부하지 마세요.';
  toggleType();
 }
 function toggleType(){
  const individual=$('kind').value==='individual';
- $('regField').hidden=individual;
- $('registration').disabled=individual;
+ document.querySelectorAll('#partyDialog .business-only').forEach(el=>{
+  el.hidden=individual;el.querySelectorAll('input').forEach(input=>input.disabled=individual);
+ });
+ document.querySelectorAll('#partyDialog .individual-only').forEach(el=>{el.hidden=!individual});
 }
 function openParty(id=null){
  const p=id?K.data.parties.find(x=>x.id===id):null;
@@ -42,9 +52,13 @@ function detail(id){
  const row=(name,v)=>'<div class="party-detail-row"><span>'+name+'</span><strong>'+value(v)+'</strong></div>';
  const cList=contracts.length?'<div class="party-contracts">'+contracts.map(c=>'<div class="party-contract-item"><b>'+K.esc(c.title)+'</b><span>'+K.esc(c.no||'')+' · '+(c.type==='maintenance'?'유지보수':'프로젝트')+'</span></div>').join('')+'</div>':'<p class="help">연결된 계약이 없습니다.</p>';
  K.openModal('거래처 상세 조회','<div class="party-detail">'
- +row('구분',typeLabel(p.type))+row('거래처명',p.name)
- +(p.type==='business'?row('사업자등록번호',p.registration):'')
- +row('담당자',p.contact)+row('이메일',p.email)+row('연락처',p.phone)
+ +row('구분',typeLabel(p.type))+row('회사명 / 성명',p.name)+row('주소',p.address)
+ +(p.type==='business'?row('사업자등록번호',p.registration)+row('법인등록번호',p.corporateNumber)
+ +row('업태',p.businessType)+row('종목',p.businessItem)+row('대표자명',p.representative):row('주민등록번호','보안상 프리뷰 조회 불가'))
+ +row('담당자명',p.contact)+row('대표연락처',p.mainPhone||p.phone)
+ +row('담당자연락처',p.contactPhone||p.phone)+row('담당자 Email 1',p.email)
+ +row('세금계산서 Email',p.taxEmail)
+ +(p.type==='business'?row('사업자등록증',p.licenseFileName?'파일명만 등록됨: '+p.licenseFileName:'첨부 없음'):'')
  +row('메모',p.note)+'<h3>연결 계약 ('+contracts.length+'건)</h3>'+cList
  +'<div class="form-actions"><button class="btn" type="button" id="closeDetail">닫기</button><button class="btn primary" type="button" id="editFromDetail">수정</button></div></div>');
  $('closeDetail').onclick=K.closeModal;
@@ -55,8 +69,8 @@ function draw(){
  visible=K.data.parties.filter(p=>{
   if(type&&p.type!==type)return false;
   if(!term)return true;
-  const fields=[p.name,p.contact,p.registration,p.email,p.phone,p.note].map(normalize);
-  return fields.some(x=>x.includes(term))||(queryDigits.length>=3&&[p.registration,p.phone].some(x=>digits(x).includes(queryDigits)));
+  const fields=[p.name,p.contact,p.registration,p.email,p.phone,p.address,p.corporateNumber,p.businessType,p.businessItem,p.representative,p.mainPhone,p.contactPhone,p.taxEmail,p.note].map(normalize);
+  return fields.some(x=>x.includes(term))||(queryDigits.length>=3&&[p.registration,p.corporateNumber,p.phone,p.mainPhone,p.contactPhone].some(x=>digits(x).includes(queryDigits)));
  });
  const sort=$('sortBy').value;
  visible.sort((a,b)=>sort==='contracts'?linked(b).length-linked(a).length||a.name.localeCompare(b.name,'ko')
@@ -65,7 +79,7 @@ function draw(){
  const body=$('rows');body.replaceChildren();
  for(const p of visible){
   const tr=document.createElement('tr');
-  const values=[typeLabel(p.type),p.name,p.type==='business'?(p.registration||'—'):'—',p.contact||'—',p.email||'—',p.phone||'—',linked(p).length+'건'];
+  const values=[typeLabel(p.type),p.name,p.type==='business'?(p.registration||'—'):'—',p.contact||'—',p.email||'—',p.contactPhone||p.phone||'—',linked(p).length+'건'];
   values.forEach((v,i)=>{const td=document.createElement('td');if(i===1){const b=document.createElement('button');b.className='party-name-link';b.type='button';b.textContent=v;b.onclick=()=>detail(p.id);td.append(b)}else td.textContent=v;tr.append(td)});
   const cell=document.createElement('td');cell.className='party-actions';
   const view=document.createElement('button');view.type='button';view.className='btn';view.textContent='상세';view.onclick=()=>detail(p.id);
@@ -78,9 +92,31 @@ function draw(){
 $('form').onsubmit=e=>{
  e.preventDefault();
  if(!$('form').reportValidity())return;
- const p={id:editing||K.id('party'),type:$('kind').value,name:$('name').value.trim(),
- registration:$('kind').value==='business'?$('registration').value.trim():'',
- contact:$('contact').value.trim(),email:$('email').value.trim(),phone:$('phone').value.trim(),note:$('note').value.trim()};
+ const prior=editing?K.data.parties.find(x=>x.id===editing):null;
+ const isBusiness=$('kind').value==='business';
+ const selected=$('licenseFile').files[0];
+ if(selected&&selected.size>10*1024*1024){$('formMessage').textContent='데모 파일 선택은 10MB 이하만 가능합니다.';return}
+ const allowed=/\.(pdf|png|jpg|jpeg|webp)$/i;
+ if(selected&&!allowed.test(selected.name)){$('formMessage').textContent='PDF 또는 이미지 파일만 선택할 수 있습니다.';return}
+ const p={
+   id:editing||K.id('party'),type:$('kind').value,name:$('name').value.trim(),
+   address:$('address').value.trim(),
+   registration:isBusiness?$('registration').value.trim():'',
+   corporateNumber:isBusiness?$('corporateNumber').value.trim():'',
+   businessType:isBusiness?$('businessType').value.trim():'',
+   businessItem:isBusiness?$('businessItem').value.trim():'',
+   representative:isBusiness?$('representative').value.trim():'',
+   contact:$('contact').value.trim(),
+   mainPhone:$('mainPhone').value.trim(),
+   contactPhone:$('contactPhone').value.trim(),
+   phone:$('contactPhone').value.trim(), // legacy contracts/filters compatibility
+   email:$('email').value.trim(),
+   taxEmail:$('taxEmail').value.trim(),
+   licenseFileName:isBusiness?(selected?selected.name:(prior?.type==='business'?prior.licenseFileName||'':'')):'',
+   note:$('note').value.trim()
+ };
+ // Deliberately never read/store a resident registration number or actual upload bytes.
+
  if(!p.name){$('formMessage').textContent='거래처명을 입력해주세요.';return}
  if(p.type==='business'&&digits(p.registration)&&K.data.parties.some(x=>x.id!==p.id&&digits(x.registration)===digits(p.registration))){
   $('formMessage').textContent='같은 사업자등록번호가 이미 등록되어 있습니다.';return;
@@ -105,8 +141,8 @@ $('searchForm').onsubmit=e=>{e.preventDefault();draw()};
 $('searchTerm').oninput=draw;$('searchType').onchange=draw;$('sortBy').onchange=draw;
 $('resetSearch').onclick=()=>{$('searchForm').reset();$('sortBy').value='name';draw();$('searchTerm').focus()};
 $('exportCsv').onclick=()=>K.downloadCsv('THEKLAB_거래처조회.csv',[
- ['구분','거래처명','사업자등록번호','담당자','이메일','연락처','관련계약수','메모'],
- ...visible.map(p=>[typeLabel(p.type),p.name,p.registration||'',p.contact||'',p.email||'',p.phone||'',linked(p).length,p.note||''])
+ ['구분','회사명 / 성명','주소','사업자등록번호','법인등록번호','업태','종목','대표자명','담당자명','대표연락처','담당자연락처','담당자 Email 1','세금계산서 Email','사업자등록증 파일명','관련계약수','메모'],
+ ...visible.map(p=>[typeLabel(p.type),p.name,p.address||'',p.registration||'',p.corporateNumber||'',p.businessType||'',p.businessItem||'',p.representative||'',p.contact||'',p.mainPhone||'',p.contactPhone||p.phone||'',p.email||'',p.taxEmail||'',p.licenseFileName||'',linked(p).length,p.note||''])
 ]);
 document.addEventListener('demo-data-change',draw);
 draw();
