@@ -14,3 +14,17 @@ for(const page of pages){
  console.log('PASS preview page:',page);
 }
 console.log('PASS all independent preview HTML and dependencies');
+
+// Counterparty page must remain list-first with a separate registration modal.
+const partyHtml=readFileSync(new URL('./parties.html',here),'utf8');
+const partyJs=readFileSync(new URL('./pages/parties.js',here),'utf8');
+for(const id of ['searchForm','searchType','searchTerm','resetSearch','sortBy','exportCsv','partyDialog','addParty','partyDialogTitle','rows','resultCount']){
+ assert.match(partyHtml,new RegExp('id="'+id+'"'),'Missing counterparty control: '+id);
+}
+assert.match(partyHtml,/role="search"/);
+assert.match(partyHtml,/role="dialog"/);
+assert.match(partyJs,/function detail\(/);
+assert.match(partyJs,/function openParty\(/);
+assert.match(partyJs,/function draw\(/);
+assert.match(partyJs,/K\.save\(\)/);
+console.log('PASS counterparty modal and search feature wiring');
