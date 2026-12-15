@@ -35,3 +35,13 @@ const partyCss=readFileSync(new URL('./pages/parties.css',here),'utf8');
 assert.match(partyCss,/grid-template-columns:180px minmax\(250px,1fr\) auto/);
 assert.match(partyCss,/font-size:13px/);
 console.log('PASS counterparties search layout and control sizing');
+
+// Expanded counterparty fields: protected RRN is explicitly read-only and excluded from persistence.
+for(const id of ['address','registration','corporateNumber','businessType','businessItem','representative','contact','mainPhone','contactPhone','email','taxEmail','residentNumber','licenseFile']){
+ assert.match(partyHtml,new RegExp('id="'+id+'"'),'Missing company field: '+id);
+}
+assert.match(partyHtml,/id="residentNumber"[^>]*readonly/);
+assert.match(partyHtml,/accept="\.pdf,\.png,\.jpg,\.jpeg,\.webp"/);
+assert.match(partyJs,/licenseFileName/);
+assert.doesNotMatch(partyJs,/residentNumber\)\.value/);
+console.log('PASS expanded company information and safe demo file / RRN handling');
