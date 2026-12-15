@@ -91,7 +91,19 @@ function ensureAll(db){
  init(db);
  let changed=false;
  for(const s of db.schedules){
-  if(s.type!=='receipt'||bill(db,s))continue;
+  if(s.type!=='receipt')continue;
+  const existing=bill(db,s);
+  if(existing){
+   // Previous preview builds guessed an invoice date from a legacy receipt.
+   // Remove only unverified guessed dates; genuine invoice events are preserved.
+   if(existing.invoiceIssuedOn&&!db.billingEvents.some(e=>e.scheduleId===s.id&&e.action==='INVOICE_ISSUED')){
+    const oldDate=existing.invoiceIssuedOn;
+    existing.invoiceIssuedOn=null;existing.invoice=false;existing.status='draft';existing.billingStage='open';delete existing.paidOn;
+    log(db,s,'LEGACY_INVOICE_DATE_UNVERIFIED',{guessedInvoiceDate:oldDate},{invoiceIssueDate:'미확인',note:'재확인 필요'});
+    changed=true;
+   }
+   continue;
+  }
   const v=ensureBilling(db,s,{record:true});
   if(v){
    const paid=receiptTotal(db,s);
