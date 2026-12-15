@@ -60,3 +60,33 @@ body:not([data-page="login"]) .page-head{margin-bottom:18px}
 @media(prefers-reduced-motion:reduce){
  body:not([data-page="login"]) .site-header{transition:none}
 }
+
+/* Counterparty master: searchable listing + registration/edit dialog */
+.party-panel-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:17px;flex-wrap:wrap}
+.party-panel-heading h2{margin:0 0 4px}
+.party-panel-heading .muted{margin:0}
+.party-search-form{display:grid;grid-template-columns:minmax(160px,200px) minmax(220px,1fr) auto;align-items:end;gap:12px}
+.party-search-actions{display:flex;align-items:center;gap:7px;padding-bottom:1px}
+.party-search-actions .btn{min-height:37px}
+.party-sort-label{font-size:11px;font-weight:750;color:#6f8197}
+.party-sort{font:inherit;font-size:12px;border:1px solid #d6e0ed;border-radius:8px;padding:8px;background:white;color:#26405c}
+.party-name-link{border:0;background:none;padding:2px 0;color:#1662ba;font-weight:800;font-size:12px;text-align:left;text-decoration:underline;text-decoration-color:#b9d4f5;text-underline-offset:3px}
+.party-name-link:hover{color:#07458c}
+.party-actions{display:flex;align-items:center;gap:6px}
+.party-actions .btn{padding:7px 10px}
+.party-empty{background:#f8fafd;border-radius:10px;padding:40px 12px;text-align:center;font-size:12px;color:#8292a7}
+.party-form-modal{width:min(750px,100%)}
+.party-form-modal .modal-titlebar{border-bottom:1px solid #edf1f6;padding-bottom:14px}
+.party-form-modal .modal-titlebar .muted{margin:6px 0 0}
+.party-form-modal .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.party-form-modal .form-actions{border-top:1px solid #edf1f6;padding-top:15px}
+.party-modal-open{overflow:hidden}
+.party-detail-row{display:grid;grid-template-columns:125px minmax(0,1fr);gap:12px;border-bottom:1px solid #edf1f6;padding:12px 3px;font-size:12px}
+.party-detail-row span{color:#77889b}
+.party-detail-row strong{font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere}
+.party-detail h3{margin:22px 0 12px;font-size:14px}
+.party-contracts{display:grid;gap:8px}
+.party-contract-item{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:#f6f9fd;padding:11px;border-radius:8px;font-size:11px}
+.party-contract-item span{color:#6a7d95}
+@media(max-width:780px){.party-search-form{grid-template-columns:1fr 1fr}.party-search-text{grid-column:2}.party-search-actions{grid-column:1/-1;justify-content:flex-end}}
+@media(max-width:530px){.party-search-form{grid-template-columns:1fr}.party-search-text,.party-search-actions{grid-column:auto}.party-search-actions .btn{flex:1}.party-panel-heading{align-items:stretch}.party-panel-heading #addParty{width:100%}.party-form-modal .form-grid{grid-template-columns:1fr}.party-detail-row{grid-template-columns:95px minmax(0,1fr)}}
