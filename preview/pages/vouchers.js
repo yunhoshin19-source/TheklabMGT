@@ -43,8 +43,8 @@ function processBilling(v,action){
  const remaining=Number(s.amount)-BillingFlow.receiptTotal(K.data,s);
  const title=action==='issue'?'세금계산서발행 처리':'실제 입금처리';
  const body=action==='issue'?
- '<form id="billingActionForm"><div class="field"><label>세금계산서 발행일</label><input type="date" id="billingDate" required value="'+new Date().toISOString().slice(0,10)+'"></div><div class="form-actions"><button class="btn primary">발행 기록</button></div></form>':
- '<form id="billingActionForm"><div class="form-grid"><div class="field"><label>입금일</label><input type="date" id="billingDate" required value="'+new Date().toISOString().slice(0,10)+'"></div><div class="field"><label>입금액 (잔액 '+K.money(remaining)+')</label><input type="number" id="billingAmount" min="1" max="'+remaining+'" value="'+remaining+'" required></div></div><div class="form-actions"><button class="btn primary">입금 기록</button></div></form>';
+ '<form id="billingActionForm"><div class="field"><label>세금계산서 발행일</label><input type="date" id="billingDate" required value="'+BillingFlow.today()+'"></div><div class="form-actions"><button class="btn primary">발행 기록</button></div></form>':
+ '<form id="billingActionForm"><div class="form-grid"><div class="field"><label>입금일</label><input type="date" id="billingDate" required value="'+BillingFlow.today()+'"></div><div class="field"><label>입금액 (잔액 '+K.money(remaining)+')</label><input type="number" id="billingAmount" min="1" max="'+remaining+'" value="'+remaining+'" required></div></div><div class="form-actions"><button class="btn primary">입금 기록</button></div></form>';
  closeDetail();
  K.openModal(title,body);
  document.getElementById('billingActionForm').onsubmit=e=>{e.preventDefault();try{
