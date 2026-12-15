@@ -143,7 +143,7 @@ function payments(){
  }
 }
 function issueModal(s){
- K.openModal('세금계산서 발행 처리','<p class="help">'+K.esc(s.title)+' · 예정금액 '+K.money(s.amount)+'</p><form id="invoiceForm"><div class="field"><label for="invoiceDate">세금계산서 발행일</label><input type="date" id="invoiceDate" value="'+new Date().toISOString().slice(0,10)+'" required></div><div class="form-actions"><button class="btn primary" type="submit">발행 처리</button></div></form>');
+ K.openModal('세금계산서 발행 처리','<p class="help">'+K.esc(s.title)+' · 예정금액 '+K.money(s.amount)+'</p><form id="invoiceForm"><div class="field"><label for="invoiceDate">세금계산서 발행일</label><input type="date" id="invoiceDate" value="'+BillingFlow.today()+'" required></div><div class="form-actions"><button class="btn primary" type="submit">발행 처리</button></div></form>');
  document.getElementById('invoiceForm').onsubmit=e=>{e.preventDefault();try{
   BillingFlow.issue(K.data,s.id,document.getElementById('invoiceDate').value);
   K.save();K.closeModal();detail(s.contractId);K.showMessage('세금계산서 발행일과 상태를 기록했습니다.');
@@ -151,7 +151,7 @@ function issueModal(s){
 }
 function receiptModal(s){
  const remaining=K.remaining(s);
- K.openModal('실제 입금전표 연결','<p class="help">'+K.esc(s.title)+' · 미입금 '+K.money(remaining)+'</p><form id="receiptForm"><div class="form-grid"><div class="field"><label>입금일</label><input type="date" id="paidDate" value="'+new Date().toISOString().slice(0,10)+'" required></div><div class="field"><label>실제 입금액</label><input type="number" id="paidAmount" min="1" max="'+remaining+'" value="'+remaining+'" required></div><div class="field"><label>전표명</label><input id="paidTitle" required value="'+K.esc(s.title)+' 입금"></div></div><div class="form-actions"><button class="btn primary" type="submit">입금전표 등록</button></div></form>');
+ K.openModal('실제 입금전표 연결','<p class="help">'+K.esc(s.title)+' · 미입금 '+K.money(remaining)+'</p><form id="receiptForm"><div class="form-grid"><div class="field"><label>입금일</label><input type="date" id="paidDate" value="'+BillingFlow.today()+'" required></div><div class="field"><label>실제 입금액</label><input type="number" id="paidAmount" min="1" max="'+remaining+'" value="'+remaining+'" required></div><div class="field"><label>전표명</label><input id="paidTitle" required value="'+K.esc(s.title)+' 입금"></div></div><div class="form-actions"><button class="btn primary" type="submit">입금전표 등록</button></div></form>');
  document.getElementById('receiptForm').onsubmit=e=>{e.preventDefault();try{
   BillingFlow.receive(K.data,s.id,document.getElementById('paidDate').value,Number(document.getElementById('paidAmount').value),document.getElementById('paidTitle').value);
   K.save();K.closeModal();detail(s.contractId);K.showMessage('입금일과 입금액을 기록했습니다.');
