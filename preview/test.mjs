@@ -127,3 +127,18 @@ for(const func of ['function openPartyLookup()','function closePartyLookup()','f
 assert.ok(contractJs.includes("if(!selectedParty())"),'Contract must require selected master party');
 assert.ok(contractJs.includes("registration||''"),'Contract search should include business number');
 console.log('PASS lookup-select counterparty and business number column');
+
+
+// Voucher contract link is opt-in and scoped to the selected counterparty.
+const voucherPickerHtml=readFileSync(new URL('./vouchers.html',here),'utf8');
+const voucherPickerJs=readFileSync(new URL('./pages/vouchers.js',here),'utf8');
+for(const id of ['contractId','contractName','lookupContract','clearContract','contractLookupDialog','contractLookupTerm','contractLookupRows','contractLookupCount','contractLookupNone']){
+ assert.ok(voucherPickerHtml.includes('id="'+id+'"'),'Voucher contract picker missing '+id);
+}
+assert.ok(voucherPickerHtml.includes('<input type="hidden" id="contractId">'));
+assert.ok(!voucherPickerHtml.includes('<select id="contractId"'));
+for(const snippet of ['function setContract(contract)','function drawContractLookup()','function openContractLookup()',
+ 'c.partyId===partyId','setContract(null)','partyId===$(','선택한 연계계약이 거래처와 일치하지 않습니다']){
+ assert.ok(voucherPickerJs.includes(snippet),'Voucher party-filtered optional picker missing '+snippet);
+}
+console.log('PASS voucher counterparty-based optional contract lookup');
