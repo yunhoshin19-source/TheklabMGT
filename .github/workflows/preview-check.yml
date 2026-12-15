@@ -17,7 +17,9 @@ jobs:
         with:
           node-version: '22'
       - name: Validate HTML / file links
-        run: node preview/test.mjs
+        run: |
+          node preview/test.mjs
+          node preview/billing-test.mjs
       - name: Validate preview JavaScript syntax
         shell: bash
         run: |
