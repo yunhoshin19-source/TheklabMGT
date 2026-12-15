@@ -1,8 +1,8 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>거래처 마스터 | THE KLAB MGT Preview</title><link rel="stylesheet" href="./demo.css?v=20261215-1"><link rel="stylesheet" href="./pages/parties.css?v=20261215-1"></head><body data-page="parties"><header class="site-header" id="siteNav"></header><main class="wrap"><div class="page-head"><div><h1>거래처 마스터</h1><p>사업자·개인 거래처와 담당자 정보를 등록하고 계약에 연결합니다.</p></div><div class="actions" id="headActions"></div></div><div class="demo-note" data-demo-notice></div><section class="panel party-search-panel">
- <div class="party-panel-heading"><div><h2>거래처 조회</h2><p class="muted">거래처명, 담당자, 사업자등록번호 및 연락처로 검색할 수 있습니다.</p></div><button type="button" class="btn primary" id="addParty">＋ 거래처 등록</button></div>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>거래처 마스터 | THE KLAB MGT Preview</title><link rel="stylesheet" href="./demo.css?v=20261215-1"><link rel="stylesheet" href="./pages/parties.css?v=20261215-2"></head><body data-page="parties"><header class="site-header" id="siteNav"></header><main class="wrap"><div class="page-head"><div><h1>거래처 마스터</h1><p>사업자·개인 거래처와 담당자 정보를 등록하고 계약에 연결합니다.</p></div><div class="actions" id="headActions"></div></div><div class="demo-note" data-demo-notice></div><section class="panel party-search-panel">
+ <div class="party-panel-heading"><div><h2>거래처 조회</h2><p class="muted">회사명, 대표자, 담당자, 사업자등록번호, 업태·종목 등으로 검색할 수 있습니다.</p></div><button type="button" class="btn primary" id="addParty">＋ 거래처 등록</button></div>
  <form id="searchForm" class="party-search-form" role="search">
   <div class="field"><label for="searchType">거래처 구분</label><select id="searchType"><option value="">전체</option><option value="business">사업자</option><option value="individual">개인</option></select></div>
-  <div class="field party-search-text"><label for="searchTerm">통합 검색</label><input id="searchTerm" type="search" autocomplete="off" placeholder="거래처명 / 담당자 / 사업자번호 / 이메일 / 연락처"></div>
+  <div class="field party-search-text"><label for="searchTerm">통합 검색</label><input id="searchTerm" type="search" autocomplete="off" placeholder="회사명 / 대표자 / 담당자 / 사업자번호 / 이메일 / 연락처"></div>
   <div class="party-search-actions"><button type="submit" class="btn primary">조회</button><button type="button" class="btn" id="resetSearch">초기화</button></div>
  </form>
 </section>
@@ -16,11 +16,20 @@
   <div class="modal-titlebar"><div><h2 id="partyDialogTitle">거래처 등록</h2><p class="muted" id="partyDialogHelp">사업자 또는 개인을 구분해 거래처를 등록합니다.</p></div><button type="button" class="btn" id="closePartyDialog" aria-label="팝업 닫기">✕</button></div>
   <form id="form"><div class="form-grid party-form-grid">
    <div class="field"><label for="kind">거래처 구분 *</label><select id="kind" required><option value="business">사업자</option><option value="individual">개인</option></select></div>
-   <div class="field"><label for="name">거래처명 / 성명 *</label><input id="name" required maxlength="120"></div>
-   <div class="field" id="regField"><label for="registration">사업자등록번호</label><input id="registration" maxlength="20" placeholder="000-00-00000" inputmode="numeric"></div>
-   <div class="field"><label for="contact">담당자명</label><input id="contact" maxlength="100"></div>
-   <div class="field"><label for="email">이메일</label><input id="email" type="email" maxlength="160"></div>
-   <div class="field"><label for="phone">연락처</label><input id="phone" type="tel" maxlength="25" placeholder="010-0000-0000"></div>
+   <div class="field"><label for="name">회사명 / 성명 *</label><input id="name" required maxlength="120" autocomplete="off"></div>
+   <div class="field wide"><label for="address">주소</label><input id="address" maxlength="300" placeholder="도로명주소 및 상세주소" autocomplete="off"></div>
+   <div class="field business-only"><label for="registration">사업자등록번호</label><input id="registration" maxlength="20" placeholder="000-00-00000" inputmode="numeric" autocomplete="off"></div>
+   <div class="field business-only"><label for="corporateNumber">법인등록번호</label><input id="corporateNumber" maxlength="20" placeholder="000000-0000000" autocomplete="off"></div>
+   <div class="field business-only"><label for="businessType">업태</label><input id="businessType" maxlength="100" placeholder="예: 서비스업" autocomplete="off"></div>
+   <div class="field business-only"><label for="businessItem">종목</label><input id="businessItem" maxlength="160" placeholder="예: 소프트웨어 개발" autocomplete="off"></div>
+   <div class="field business-only"><label for="representative">대표자명</label><input id="representative" maxlength="100" autocomplete="off"></div>
+   <div class="field"><label for="contact">담당자명</label><input id="contact" maxlength="100" autocomplete="off"></div>
+   <div class="field"><label for="mainPhone">대표연락처</label><input id="mainPhone" type="tel" maxlength="30" placeholder="02-0000-0000" autocomplete="off"></div>
+   <div class="field"><label for="contactPhone">담당자연락처</label><input id="contactPhone" type="tel" maxlength="30" placeholder="010-0000-0000" autocomplete="off"></div>
+   <div class="field"><label for="email">담당자 Email 1</label><input id="email" type="email" maxlength="160" autocomplete="off" placeholder="contact@example.com"></div>
+   <div class="field"><label for="taxEmail">세금계산서 Email</label><input id="taxEmail" type="email" maxlength="160" autocomplete="off" placeholder="billing@example.com"></div>
+   <div class="field individual-only" hidden><label for="residentNumber">주민등록번호</label><input id="residentNumber" type="text" value="운영 보안환경에서만 입력 가능" readonly aria-describedby="residentHelp"><p id="residentHelp" class="help">공개 데모에서는 입력·저장·조회할 수 없습니다.</p></div>
+   <div class="field wide business-only"><label for="licenseFile">사업자등록증 첨부 (선택)</label><input id="licenseFile" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp"><p class="help" id="licenseHint">데모에서는 파일 내용 없이 파일명만 표시합니다. 실제 사업자등록증은 첨부하지 마세요.</p></div>
    <div class="field wide"><label for="note">메모</label><textarea id="note" maxlength="1000"></textarea></div>
   </div><p class="help">프리뷰 데이터만 브라우저에 저장됩니다. 실제 개인정보를 입력하지 마세요.</p>
   <div id="formMessage" class="message" role="alert" aria-live="polite"></div>
@@ -28,4 +37,4 @@
  </div>
 </div>
 <div id="message" class="message" role="status" aria-live="polite"></div>
-<p class="footnote">THE KLAB MGT · 공개 프리뷰 · 모든 금액 및 고객은 샘플 데이터입니다.</p></main><div class="modal-overlay" id="modal" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-titlebar"><h2 id="modalTitle"></h2><button class="btn" type="button" data-close>닫기</button></div><div id="modalContent"></div></div></div><script src="./demo.js"></script><script src="./pages/parties.js?v=20261215-1"></script></body></html>
+<p class="footnote">THE KLAB MGT · 공개 프리뷰 · 모든 금액 및 고객은 샘플 데이터입니다.</p></main><div class="modal-overlay" id="modal" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-titlebar"><h2 id="modalTitle"></h2><button class="btn" type="button" data-close>닫기</button></div><div id="modalContent"></div></div></div><script src="./demo.js"></script><script src="./pages/parties.js?v=20261215-2"></script></body></html>
