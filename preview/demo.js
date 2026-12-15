@@ -2,9 +2,9 @@
 (function(){'use strict';
 const KEY='theklab_preview_demo_v3',AUTH='theklab_preview_session';
 const seed={
- parties:[{id:'party-a',type:'business',name:'예시테크 주식회사',registration:'000-00-00000',contact:'김담당',email:'demo-a@example.com',phone:'010-0000-0000',note:'샘플 거래처'},
- {id:'party-b',type:'business',name:'샘플디자인',registration:'111-11-11111',contact:'이담당',email:'demo-b@example.com',phone:'010-1111-1111',note:''},
- {id:'party-c',type:'individual',name:'홍예시',registration:'',contact:'홍예시',email:'demo-c@example.com',phone:'',note:'가상 개인 프리랜서'}],
+ parties:[{id:'party-a',type:'business',name:'예시테크 주식회사',registration:'000-00-00000',contact:'김담당',email:'demo-a@example.com',phone:'010-0000-0000',address:'서울특별시 강남구 예시로 10',corporateNumber:'000000-0000000',businessType:'서비스업',businessItem:'소프트웨어 개발',representative:'박예시',mainPhone:'02-0000-0000',contactPhone:'010-0000-0000',taxEmail:'tax-a@example.com',licenseFileName:'sample-license.pdf',note:'샘플 거래처'},
+ {id:'party-b',type:'business',name:'샘플디자인',registration:'111-11-11111',contact:'이담당',email:'demo-b@example.com',phone:'010-1111-1111',address:'경기도 성남시 분당구 데모로 20',corporateNumber:'',businessType:'전문서비스업',businessItem:'디자인',representative:'한예시',mainPhone:'031-000-0000',contactPhone:'010-1111-1111',taxEmail:'tax-b@example.com',licenseFileName:'',note:''},
+ {id:'party-c',type:'individual',name:'홍예시',registration:'',contact:'홍예시',email:'demo-c@example.com',phone:'',address:'인천광역시 예시구 데모로 3',mainPhone:'',contactPhone:'',taxEmail:'',licenseFileName:'',note:'가상 개인 프리랜서'}],
  contracts:[
  {id:'ct-a',partyId:'party-a',no:'KLAB-M-001',title:'웹사이트 운영 유지보수',type:'maintenance',signed:'2026-10-28',start:'2026-11-01',end:'2027-10-31',status:'active',contractAmount:12000000,monthlyAmount:1000000,billingDay:10,vat:'taxable',autoRenew:false,noticeDays:30,memo:'매월 정기 점검 포함',revision:1},
  {id:'ct-b',partyId:'party-b',no:'KLAB-P-002',title:'브랜드 사이트 리뉴얼',type:'project',signed:'2026-11-02',start:'2026-11-05',end:'2027-01-31',status:'active',contractAmount:36000000,monthlyAmount:null,billingDay:null,vat:'taxable',autoRenew:false,noticeDays:30,memo:'프로젝트 계약금/중도금/잔금',revision:1},
