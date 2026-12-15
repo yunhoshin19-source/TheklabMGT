@@ -30,7 +30,7 @@ assert.match(partyJs,/K\.save\(\)/);
 console.log('PASS counterparty modal and search feature wiring');
 
 // Dedicated parties stylesheet overrides global layout and uses a cache-busting URL.
-assert.match(partyHtml,/pages\/parties\.css\?v=20261215-1/);
+assert.match(partyHtml,/pages\/parties\.css\?v=20261215-2/);
 const partyCss=readFileSync(new URL('./pages/parties.css',here),'utf8');
 assert.match(partyCss,/grid-template-columns:180px minmax\(250px,1fr\) auto/);
 assert.match(partyCss,/font-size:13px/);
