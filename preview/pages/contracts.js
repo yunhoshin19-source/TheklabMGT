@@ -116,20 +116,46 @@ function history(){
  for(const h of rows){const div=document.createElement('div');div.className='history-row';const lead=document.createElement('div');lead.textContent=new Date(h.at).toLocaleString('ko-KR')+' · '+h.action;div.append(lead);
  const details=document.createElement('details'),sum=document.createElement('summary');sum.textContent='변경 전·후 확인';const pre=document.createElement('pre');pre.textContent=JSON.stringify({before:h.before,after:h.after},null,2);details.append(sum,pre);div.append(details);$('history').append(div)}
 }
+function billingTimeline(scheduleId){
+ const entries=K.data.billingEvents.filter(x=>x.scheduleId===scheduleId);
+ return entries.map(e=>'<div class="history-row"><strong>'+K.esc(e.effectiveDate)+' · '+K.esc(({OPEN:'오픈',INVOICE_ISSUED:'세금계산서발행',PARTIAL_RECEIPT:'부분입금',PAID:'입금처리',SCHEDULE_UPDATED:'일정수정',SCHEDULE_REMOVED:'일정삭제'})[e.action]||e.action)+'</strong><span class="help"> · 기록 '+K.esc(new Date(e.at).toLocaleString('ko-KR'))+'</span><details><summary>변경 전·후 보기</summary><pre>'+K.esc(JSON.stringify({before:e.before,after:e.after},null,2))+'</pre></details></div>').join('');
+}
 function payments(){
  const c=K.data.contracts.find(x=>x.id===editId);$('paymentPanel').hidden=!c||c.type!=='project';if(!c||c.type!=='project')return;
  const body=$('payments');body.replaceChildren();
- for(const s of K.data.schedules.filter(x=>x.contractId===editId)){
-  const tr=document.createElement('tr');for(const v of [s.title,s.date,K.money(s.amount),K.money(K.paid(s.id)),K.money(K.remaining(s)),K.status(s)]){const td=document.createElement('td');td.textContent=v;tr.append(td)}
-  const cell=document.createElement('td');if(s.type==='receipt'&&K.remaining(s)>0){const btn=document.createElement('button');btn.className='btn primary';btn.textContent='입금 등록';btn.onclick=()=>receiptModal(s);cell.append(btn)}else cell.textContent='—';tr.append(cell);body.append(tr)
+ for(const s of K.data.schedules.filter(x=>x.contractId===editId&&x.type==='receipt')){
+  const v=BillingFlow.bill(K.data,s),stage=BillingFlow.stage(K.data,s);
+  const tr=document.createElement('tr');
+  for(const val of [s.title,s.date,K.money(s.amount),K.money(K.paid(s.id)),K.money(K.remaining(s)),BillingFlow.labels[stage],v?.invoiceIssuedOn||'—',v?.paidOn||'—']){
+   const td=document.createElement('td');td.textContent=val;tr.append(td);
+  }
+  const cell=document.createElement('td');
+  if(stage==='open'){
+   const issue=document.createElement('button');issue.type='button';issue.className='btn primary';issue.textContent='세금계산서 발행';
+   issue.onclick=()=>issueModal(s);cell.append(issue);
+  }else if(stage==='issued'){
+   const pay=document.createElement('button');pay.type='button';pay.className='btn primary';pay.textContent='입금 등록';
+   pay.onclick=()=>receiptModal(s);cell.append(pay);
+  }else cell.textContent='완납';
+  const historyButton=document.createElement('button');historyButton.type='button';historyButton.className='btn';historyButton.textContent='로그';
+  historyButton.onclick=()=>K.openModal('청구·입금 처리 이력',billingTimeline(s.id)||'<p class="help">이력이 없습니다.</p>');
+  cell.append(historyButton);tr.append(cell);body.append(tr);
  }
+}
+function issueModal(s){
+ K.openModal('세금계산서 발행 처리','<p class="help">'+K.esc(s.title)+' · 예정금액 '+K.money(s.amount)+'</p><form id="invoiceForm"><div class="field"><label for="invoiceDate">세금계산서 발행일</label><input type="date" id="invoiceDate" value="'+new Date().toISOString().slice(0,10)+'" required></div><div class="form-actions"><button class="btn primary" type="submit">발행 처리</button></div></form>');
+ document.getElementById('invoiceForm').onsubmit=e=>{e.preventDefault();try{
+  BillingFlow.issue(K.data,s.id,document.getElementById('invoiceDate').value);
+  K.save();K.closeModal();detail(s.contractId);K.showMessage('세금계산서 발행일과 상태를 기록했습니다.');
+ }catch(error){alert(error.message)}};
 }
 function receiptModal(s){
  const remaining=K.remaining(s);
- K.openModal('실제 입금전표 연결','<p class="help">예정금액 '+K.money(s.amount)+' · 입금 누계 '+K.money(K.paid(s.id))+' · 미입금 '+K.money(remaining)+'</p><form id="receiptForm"><div class="form-grid"><div class="field"><label>입금일</label><input type="date" id="paidDate" value="2026-11-18" required></div><div class="field"><label>실제 입금액</label><input type="number" id="paidAmount" min="1" max="'+remaining+'" value="'+remaining+'" required></div><div class="field"><label>전표명</label><input id="paidTitle" required value="'+K.esc(s.title)+' 입금"></div></div><div class="form-actions"><button class="btn primary">입금전표 등록</button></div></form>');
- document.getElementById('receiptForm').onsubmit=e=>{e.preventDefault();const amount=Number(document.getElementById('paidAmount').value);if(!Number.isSafeInteger(amount)||amount<=0||amount>remaining)return alert('미입금액 이하의 금액을 입력하세요.');
- const c=K.data.contracts.find(x=>x.id===s.contractId),v={id:K.id('v'),date:document.getElementById('paidDate').value,type:'receipt',title:document.getElementById('paidTitle').value,partyId:c?.partyId||null,contractId:c?.id||null,amount,vat:0,invoice:false,receipt:'',status:'approved',memo:'프로젝트 입금 일정에 연결'};
- K.data.vouchers.push(v);K.data.allocations.push({id:K.id('al'),scheduleId:s.id,voucherId:v.id,amount});K.data.histories.push({id:K.id('h'),contractId:s.contractId,at:new Date().toISOString(),action:'RECEIPT_LINK',before:null,after:{scheduleId:s.id,voucherId:v.id,amount}});K.save();K.closeModal();payments();history();if(currentDetailId===s.contractId)detail(s.contractId);K.showMessage('입금전표가 등록되고 해당 일정과 연결되었습니다.')};
+ K.openModal('실제 입금전표 연결','<p class="help">'+K.esc(s.title)+' · 미입금 '+K.money(remaining)+'</p><form id="receiptForm"><div class="form-grid"><div class="field"><label>입금일</label><input type="date" id="paidDate" value="'+new Date().toISOString().slice(0,10)+'" required></div><div class="field"><label>실제 입금액</label><input type="number" id="paidAmount" min="1" max="'+remaining+'" value="'+remaining+'" required></div><div class="field"><label>전표명</label><input id="paidTitle" required value="'+K.esc(s.title)+' 입금"></div></div><div class="form-actions"><button class="btn primary" type="submit">입금전표 등록</button></div></form>');
+ document.getElementById('receiptForm').onsubmit=e=>{e.preventDefault();try{
+  BillingFlow.receive(K.data,s.id,document.getElementById('paidDate').value,Number(document.getElementById('paidAmount').value),document.getElementById('paidTitle').value);
+  K.save();K.closeModal();detail(s.contractId);K.showMessage('입금일과 입금액을 기록했습니다.');
+ }catch(error){alert(error.message)}};
 }
 function edit(id){
  const c=K.data.contracts.find(x=>x.id===id);if(!c)return;editId=id;oldRevision=c.revision||1;fileLabel=c.fileLabel||'';setParty(K.data.parties.find(p=>p.id===c.partyId));
@@ -153,11 +179,13 @@ $('form').onsubmit=e=>{
   const old=K.data.schedules.filter(x=>x.contractId===id);
   for(const s of old){const next=newSchedules.find(x=>x.id===s.id),p=K.paid(s.id);if(p>0&&(!next||next.amount<p||next.date!==s.date||next.type!==s.type))return formError('실제 입금이 연결된 일정은 삭제·날짜 변경하거나 입금액보다 작게 조정할 수 없습니다.')}
  }
+ const nextSchedules=type==='project'?newSchedules.map(x=>({id:x.id||K.id('sch'),contractId:id,...x})):null;
+ try{if(type==='project')BillingFlow.validateReconcile(K.data,id,nextSchedules,originalSchedules)}catch(err){return formError(err.message)}
  const old=K.data.contracts.find(x=>x.id===id),ix=K.data.contracts.findIndex(x=>x.id===id);
  if(ix>=0)K.data.contracts[ix]=c;else K.data.contracts.push(c);
- if(type==='project'){const ids=new Set(newSchedules.map(x=>x.id).filter(Boolean));K.data.schedules=K.data.schedules.filter(s=>s.contractId!==id||ids.has(s.id));for(const s of newSchedules){if(s.id){const row=K.data.schedules.find(x=>x.id===s.id);Object.assign(row,s)}else K.data.schedules.push({...s,id:K.id('sch'),contractId:id})}}
+ if(type==='project')BillingFlow.reconcile(K.data,id,nextSchedules,originalSchedules);
  K.data.histories.push({id:K.id('h'),contractId:id,at:new Date().toISOString(),action:old?'UPDATE':'CREATE',before:old?{contract:old,schedules:originalSchedules}:null,after:{contract:c,schedules:K.data.schedules.filter(s=>s.contractId===id)}});
- K.save();closeFormDialog();draw();K.showMessage('계약 저장 및 변경이력 반영 완료');
+ K.save();closeFormDialog();draw();K.showMessage('계약·입금 일정·자동 청구전표를 동기화하고 변경이력을 저장했습니다.');
 };
 function openFormDialog(){
  formDialog.hidden=false;document.body.classList.add('master-modal-open');
