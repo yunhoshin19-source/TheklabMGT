@@ -181,7 +181,12 @@ $('form').onsubmit=e=>{
  }
  const nextSchedules=type==='project'?newSchedules.map(x=>({id:x.id||K.id('sch'),contractId:id,...x})):null;
  try{if(type==='project')BillingFlow.validateReconcile(K.data,id,nextSchedules,originalSchedules)}catch(err){return formError(err.message)}
- const old=K.data.contracts.find(x=>x.id===id),ix=K.data.contracts.findIndex(x=>x.id===id);
+ const existingContract=K.data.contracts.find(x=>x.id===id);
+ if(existingContract&&(existingContract.title!==c.title||existingContract.partyId!==c.partyId)&&
+   K.data.schedules.some(schedule=>schedule.contractId===id&&
+    (BillingFlow.bill(K.data,schedule)?.invoiceIssuedOn||BillingFlow.receiptTotal(K.data,schedule)>0)))
+  return formError('세금계산서 발행·입금된 계약의 거래처나 계약명을 변경하려면 정정 처리 절차가 필요합니다.');
+ const old=existingContract,ix=K.data.contracts.findIndex(x=>x.id===id);
  if(ix>=0)K.data.contracts[ix]=c;else K.data.contracts.push(c);
  if(type==='project')BillingFlow.reconcile(K.data,id,nextSchedules,originalSchedules);
  K.data.histories.push({id:K.id('h'),contractId:id,at:new Date().toISOString(),action:old?'UPDATE':'CREATE',before:old?{contract:old,schedules:originalSchedules}:null,after:{contract:c,schedules:K.data.schedules.filter(s=>s.contractId===id)}});
