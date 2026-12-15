@@ -51,19 +51,18 @@ const attachJs=readFileSync(new URL('./pages/party-attachments.js',here),'utf8')
 const loginHtml=readFileSync(new URL('./index.html',here),'utf8');
 const loginJs=readFileSync(new URL('./pages/login.js',here),'utf8');
 for(const id of ['filePreview','filePreviewTitle','filePreviewBody','closeFilePreview','closeFilePreviewBottom','previewFormAttachment','removeFormAttachment']){
- assert.match(partyHtml,new RegExp('id="'+id+'"'),'Missing document preview control '+id);
+ assert.ok(partyHtml.includes('id="'+id+'"'),'Missing document preview control '+id);
 }
-assert.match(partyHtml,/사업자등록증<\\/th>/);
-assert.match(partyJs,/previewAttachment\\(p\\.id\\)/);
-assert.match(partyJs,/previewDetailAttachment/);
-assert.match(partyJs,/party-attachment-button/);
-assert.match(partyJs,/URL\\.createObjectURL/);
-assert.match(partyJs,/URL\\.revokeObjectURL/);
-assert.match(partyJs,/SAMPLE \\/ NOT VALID/);
-assert.match(attachJs,/indexedDB\\.open/);
-assert.match(attachJs,/5\\*1024\\*1024/);
-assert.match(attachJs,/application\\/pdf/);
-assert.doesNotMatch(attachJs,/fetch\\(/);
-assert.match(loginHtml,/party-attachments\\.js/);
-assert.match(loginJs,/PartyAttachments\\.clear\\(/);
+for(const snippet of ['사업자등록증</th>','party-attachments.js?v=20261215-3']){
+ assert.ok(partyHtml.includes(snippet),'Missing preview HTML: '+snippet);
+}
+for(const snippet of ['previewAttachment(p.id)','previewDetailAttachment','party-attachment-button','URL.createObjectURL','URL.revokeObjectURL','SAMPLE / NOT VALID']){
+ assert.ok(partyJs.includes(snippet),'Missing preview logic: '+snippet);
+}
+for(const snippet of ['indexedDB.open','5*1024*1024','application/pdf']){
+ assert.ok(attachJs.includes(snippet),'Missing local file storage: '+snippet);
+}
+assert.ok(!attachJs.includes('fetch('),'Attachments must not be sent over network');
+assert.ok(loginHtml.includes('party-attachments.js'));
+assert.ok(loginJs.includes('PartyAttachments.clear('));
 console.log('PASS document previews, local-only IndexedDB and reset wiring');
