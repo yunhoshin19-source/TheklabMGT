@@ -50,3 +50,19 @@ body[data-page="contracts"] .master-head,body[data-page="vouchers"] .master-head
 .master-file-note{font-size:11px;color:#8292a7}
 @media(max-width:1220px){.master-search{grid-template-columns:repeat(2,minmax(130px,1fr))}.master-search .master-search-keyword{grid-column:1/-1}.master-search-actions{grid-column:1/-1}}
 @media(max-width:620px){.master-search{grid-template-columns:minmax(0,1fr)}.master-search .master-search-keyword,.master-search-actions{grid-column:auto}.master-search-actions .btn{flex:1}.master-form-modal,.master-detail-modal{padding:17px;max-height:95dvh}.master-form-modal .form-grid{grid-template-columns:minmax(0,1fr)}.master-form-modal .form-grid .span-2,.master-form-modal .form-grid .wide{grid-column:auto}.master-info-grid{grid-template-columns:1fr}.master-head .actions{width:100%}.master-head .actions select{flex:1}}
+
+/* Counterparty search/select from contract registration */
+.contract-party-selection{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.contract-party-selection input{background:#f5f8fc!important;cursor:default;min-width:0}
+.contract-party-selection .btn{height:40px;font-size:12px}
+.contract-party-lookup{width:min(900px,100%);max-height:min(90dvh,900px);overflow-y:auto}
+#partyLookupDialog{z-index:75}
+.contract-lookup-search{display:grid;grid-template-columns:170px minmax(200px,1fr) auto;gap:11px;align-items:end;margin:12px 0}
+.contract-lookup-search .field{min-width:0}
+.contract-lookup-search .field label{display:block;font-size:12px;font-weight:750;margin:0 0 7px}
+.contract-lookup-search .field :is(input,select){height:40px;min-height:40px;width:100%;font-size:13px;border:1px solid #d6e0ed;border-radius:8px;padding:0 12px;background:#fff}
+.contract-lookup-search>.btn{height:40px}
+.contract-party-lookup .table-scroll{max-width:100%;overflow-x:auto}
+.contract-party-lookup .table-scroll table{min-width:650px}
+.contract-party-lookup .table-scroll th,.contract-party-lookup .table-scroll td{font-size:12px}
+@media(max-width:620px){.contract-lookup-search{grid-template-columns:minmax(0,1fr)}.contract-party-selection{grid-template-columns:minmax(0,1fr) auto}.contract-party-lookup{max-height:95dvh}}
