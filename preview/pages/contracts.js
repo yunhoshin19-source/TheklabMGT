@@ -118,7 +118,7 @@ function history(){
 }
 function billingTimeline(scheduleId){
  const entries=K.data.billingEvents.filter(x=>x.scheduleId===scheduleId);
- return entries.map(e=>'<div class="history-row"><strong>'+K.esc(e.effectiveDate)+' · '+K.esc(({OPEN:'오픈',INVOICE_ISSUED:'세금계산서발행',PARTIAL_RECEIPT:'부분입금',PAID:'입금처리',SCHEDULE_UPDATED:'일정수정',SCHEDULE_REMOVED:'일정삭제'})[e.action]||e.action)+'</strong><span class="help"> · 기록 '+K.esc(new Date(e.at).toLocaleString('ko-KR'))+'</span><details><summary>변경 전·후 보기</summary><pre>'+K.esc(JSON.stringify({before:e.before,after:e.after},null,2))+'</pre></details></div>').join('');
+ return entries.map(e=>'<div class="history-row"><strong>'+K.esc(e.effectiveDate)+' · '+K.esc(({OPEN:'오픈',INVOICE_ISSUED:'세금계산서발행',PARTIAL_RECEIPT:'부분입금',PAID:'입금처리',SCHEDULE_UPDATED:'일정수정',SCHEDULE_REMOVED:'일정삭제',LEGACY_RECEIPT_IMPORTED:'기존 입금기록 이관',LEGACY_INVOICE_DATE_UNVERIFIED:'발행일 재확인'})[e.action]||e.action)+'</strong><span class="help"> · 기록 '+K.esc(new Date(e.at).toLocaleString('ko-KR'))+'</span><details><summary>변경 전·후 보기</summary><pre>'+K.esc(JSON.stringify({before:e.before,after:e.after},null,2))+'</pre></details></div>').join('');
 }
 function payments(){
  const c=K.data.contracts.find(x=>x.id===editId);$('paymentPanel').hidden=!c||c.type!=='project';if(!c||c.type!=='project')return;
