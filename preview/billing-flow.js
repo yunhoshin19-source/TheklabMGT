@@ -96,10 +96,12 @@ function ensureAll(db){
   if(v){
    const paid=receiptTotal(db,s);
    if(paid>0){
-    v.invoiceIssuedOn=v.invoiceIssuedOn||db.vouchers.find(x=>db.allocations.some(a=>a.scheduleId===s.id&&a.voucherId===x.id))?.date||s.date;
-    v.invoice=true;v.status='approved';
-    v.billingStage=paid>=s.amount?'paid':'issued';
-    if(paid>=s.amount)v.paidOn=v.invoiceIssuedOn;
+    // Older demo receipt records contain no verified invoice issue date.
+    // Preserve cash receipts without claiming a tax invoice was issued.
+    v.billingStage=stage(db,s);
+    const related=db.allocations.filter(a=>a.scheduleId===s.id);
+    const dates=related.map(a=>db.vouchers.find(x=>x.id===a.voucherId)?.date).filter(Boolean).sort();
+    log(db,s,'LEGACY_RECEIPT_IMPORTED',null,{paid,invoiceIssueDate:'미확인',receiptDates:dates},dates.at(-1)||now().slice(0,10));
    }
    changed=true;
   }
