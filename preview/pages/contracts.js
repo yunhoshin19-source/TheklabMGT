@@ -1,5 +1,6 @@
 const K=window.KLAB,$=id=>document.getElementById(id);
-let editId=null,oldRevision=0,originalSchedules=[],fileLabel='';
+let editId=null,oldRevision=0,originalSchedules=[],fileLabel='',currentDetailId=null,visible=[];
+const formDialog=$('formDialog'),detailDialog=$('detailDialog');
 const value=id=>$(id).value;
 function reset(){
  editId=null;oldRevision=0;originalSchedules=[];fileLabel='';
@@ -10,9 +11,40 @@ function reset(){
 }
 function typeChange(){const isM=value('type')==='maintenance';$('monthlyField').hidden=!isM;$('billDayField').hidden=!isM;$('scheduleArea').hidden=isM}
 function partyOptions(){const s=$('partyId');const cur=s.value;s.replaceChildren(new Option('거래처 선택',''));for(const p of K.data.parties)s.add(new Option(p.name+' ('+(p.type==='business'?'사업자':'개인')+')',p.id));s.value=cur||''}
-function draw(){partyOptions();$('rows').replaceChildren();for(const c of K.data.contracts){const tr=document.createElement('tr');for(const v of [c.no,K.partyName(c.partyId),c.title,c.type==='maintenance'?'유지보수':'프로젝트',K.money(c.contractAmount),c.type==='maintenance'?K.money(c.monthlyAmount):'—',c.status]){const td=document.createElement('td');td.textContent=v;tr.append(td)}const cell=document.createElement('td'),btn=document.createElement('button');btn.className='btn';btn.textContent='수정·조회';btn.onclick=()=>edit(c.id);cell.append(btn);tr.append(cell);$('rows').append(tr)}}
+function draw(){
+ partyOptions();
+ const text=String($('searchTerm').value||'').trim().toLocaleLowerCase('ko-KR');
+ const type=$('searchType').value,status=$('searchStatus').value,sort=$('sortBy').value;
+ visible=K.data.contracts.filter(c=>
+  (!type||c.type===type)&&(!status||c.status===status)&&
+  (!text||[c.no,c.title,K.partyName(c.partyId),c.memo].some(v=>String(v||'').toLocaleLowerCase('ko-KR').includes(text)))
+ );
+ visible.sort((a,b)=>sort==='name'?a.title.localeCompare(b.title,'ko')
+   :sort==='amount'?Number(b.contractAmount)-Number(a.contractAmount)
+   :String(b.signed||b.start).localeCompare(String(a.signed||a.start)));
+ const body=$('rows');body.replaceChildren();
+ const statuses={draft:'작성 중',review:'검토 중',active:'진행 중',completed:'종료',terminated:'해지',cancelled:'취소'};
+ for(const c of visible){
+  const tr=document.createElement('tr');
+  const vals=[c.no,K.partyName(c.partyId),c.title,c.type==='maintenance'?'유지보수':'프로젝트',K.money(c.contractAmount),c.type==='maintenance'?K.money(c.monthlyAmount):'—'];
+  vals.forEach((v,i)=>{const td=document.createElement('td');
+   if(i===2){const button=document.createElement('button');button.type='button';button.className='master-name';button.textContent=v;button.onclick=()=>detail(c.id);td.append(button)}
+   else td.textContent=v;tr.append(td);
+  });
+  const statusCell=document.createElement('td'),badge=document.createElement('span');
+  badge.className='master-status '+c.status;badge.textContent=statuses[c.status]||c.status;
+  statusCell.append(badge);tr.append(statusCell);
+  const cell=document.createElement('td');cell.className='master-actions';
+  const view=document.createElement('button');view.className='btn';view.type='button';view.textContent='상세';view.onclick=()=>detail(c.id);
+  const modify=document.createElement('button');modify.className='btn';modify.type='button';modify.textContent='수정';modify.onclick=()=>edit(c.id);
+  cell.append(view,modify);tr.append(cell);body.append(tr);
+ }
+ $('resultCount').textContent='전체 '+K.data.contracts.length+'건 · 조회 '+visible.length+'건';
+ $('emptyState').hidden=visible.length!==0;
+}
+
 function scheduleLine(s={}){
- const row=document.createElement('div');row.className='form-grid';row.style.cssText='grid-template-columns:120px 1fr 160px 150px 80px;align-items:end;margin:9px 0;gap:7px';row.dataset.id=s.id||'';
+ const row=document.createElement('div');row.className='master-schedule-row';row.dataset.id=s.id||'';
  const select=document.createElement('select');for(const [v,l] of [['receipt','입금 예정'],['billing','청구 예정'],['milestone','마일스톤']])select.add(new Option(l,v));select.value=s.type||'receipt';
  const title=document.createElement('input');title.placeholder='계약금 / 중도금 / 잔금';title.value=s.title||'';
  const date=document.createElement('input');date.type='date';date.value=s.date||'';
@@ -22,7 +54,7 @@ function scheduleLine(s={}){
  del.onclick=()=>row.remove();
  for(const element of [select,title,date,amount,del]){const box=document.createElement('div');box.className='field';box.append(element);row.append(box)}
  row.values=()=>({id:row.dataset.id||undefined,type:select.value,title:title.value.trim(),date:date.value,amount:Number(amount.value)});
- row.style.overflowX='auto';row.style.gridTemplateColumns='120px minmax(140px,1fr) 145px 130px 75px';
+
  $('scheduleEntries').append(row)
 }
 function history(){
@@ -43,14 +75,14 @@ function receiptModal(s){
  K.openModal('실제 입금전표 연결','<p class="help">예정금액 '+K.money(s.amount)+' · 입금 누계 '+K.money(K.paid(s.id))+' · 미입금 '+K.money(remaining)+'</p><form id="receiptForm"><div class="form-grid"><div class="field"><label>입금일</label><input type="date" id="paidDate" value="2026-11-18" required></div><div class="field"><label>실제 입금액</label><input type="number" id="paidAmount" min="1" max="'+remaining+'" value="'+remaining+'" required></div><div class="field"><label>전표명</label><input id="paidTitle" required value="'+K.esc(s.title)+' 입금"></div></div><div class="form-actions"><button class="btn primary">입금전표 등록</button></div></form>');
  document.getElementById('receiptForm').onsubmit=e=>{e.preventDefault();const amount=Number(document.getElementById('paidAmount').value);if(!Number.isSafeInteger(amount)||amount<=0||amount>remaining)return alert('미입금액 이하의 금액을 입력하세요.');
  const c=K.data.contracts.find(x=>x.id===s.contractId),v={id:K.id('v'),date:document.getElementById('paidDate').value,type:'receipt',title:document.getElementById('paidTitle').value,partyId:c?.partyId||null,contractId:c?.id||null,amount,vat:0,invoice:false,receipt:'',status:'approved',memo:'프로젝트 입금 일정에 연결'};
- K.data.vouchers.push(v);K.data.allocations.push({id:K.id('al'),scheduleId:s.id,voucherId:v.id,amount});K.data.histories.push({id:K.id('h'),contractId:s.contractId,at:new Date().toISOString(),action:'RECEIPT_LINK',before:null,after:{scheduleId:s.id,voucherId:v.id,amount}});K.save();K.closeModal();payments();history();K.showMessage('입금전표가 등록되고 해당 일정과 연결되었습니다.')};
+ K.data.vouchers.push(v);K.data.allocations.push({id:K.id('al'),scheduleId:s.id,voucherId:v.id,amount});K.data.histories.push({id:K.id('h'),contractId:s.contractId,at:new Date().toISOString(),action:'RECEIPT_LINK',before:null,after:{scheduleId:s.id,voucherId:v.id,amount}});K.save();K.closeModal();payments();history();if(currentDetailId===s.contractId)detail(s.contractId);K.showMessage('입금전표가 등록되고 해당 일정과 연결되었습니다.')};
 }
 function edit(id){
  const c=K.data.contracts.find(x=>x.id===id);if(!c)return;editId=id;oldRevision=c.revision||1;fileLabel=c.fileLabel||'';partyOptions();
  for(const [key,v] of Object.entries({partyId:c.partyId,type:c.type,status:c.status,no:c.no,title:c.title,signed:c.signed,start:c.start,end:c.end,contractAmount:c.contractAmount,monthlyAmount:c.monthlyAmount??'',billDay:c.billingDay||10,vat:c.vat||'taxable',renew:String(!!c.autoRenew),notice:c.noticeDays??30,memo:c.memo||''})){if($(key))$(key).value=v}
  $('type').disabled=true;typeChange();$('fileName').textContent=fileLabel?'첨부 파일명: '+fileLabel:'';
  $('scheduleEntries').replaceChildren();originalSchedules=K.data.schedules.filter(x=>x.contractId===id).map(x=>({...x}));for(const s of originalSchedules)scheduleLine(s);
- $('formTitle').textContent='계약 수정 · 버전 '+oldRevision;history();payments();$('editPanel').scrollIntoView({behavior:'smooth'});
+ $('formTitle').textContent='계약 수정 · 버전 '+oldRevision;openFormDialog();
 }
 $('form').onsubmit=e=>{
  e.preventDefault();
@@ -70,6 +102,69 @@ $('form').onsubmit=e=>{
  if(ix>=0)K.data.contracts[ix]=c;else K.data.contracts.push(c);
  if(type==='project'){const ids=new Set(newSchedules.map(x=>x.id).filter(Boolean));K.data.schedules=K.data.schedules.filter(s=>s.contractId!==id||ids.has(s.id));for(const s of newSchedules){if(s.id){const row=K.data.schedules.find(x=>x.id===s.id);Object.assign(row,s)}else K.data.schedules.push({...s,id:K.id('sch'),contractId:id})}}
  K.data.histories.push({id:K.id('h'),contractId:id,at:new Date().toISOString(),action:old?'UPDATE':'CREATE',before:old?{contract:old,schedules:originalSchedules}:null,after:{contract:c,schedules:K.data.schedules.filter(s=>s.contractId===id)}});
- K.save();draw();edit(id);K.showMessage('계약 저장 및 변경이력 반영 완료');
+ K.save();closeFormDialog();draw();K.showMessage('계약 저장 및 변경이력 반영 완료');
 };
-$('clear').onclick=reset;$('type').onchange=typeChange;$('addSchedule').onclick=()=>scheduleLine();reset();draw();
+function openFormDialog(){
+ formDialog.hidden=false;document.body.classList.add('master-modal-open');
+ $('partyId').focus();
+}
+function closeFormDialog(){
+ formDialog.hidden=true;document.body.classList.remove('master-modal-open');
+ $('createBtn').focus();
+}
+function closeDetailDialog(){
+ detailDialog.hidden=true;document.body.classList.remove('master-modal-open');
+ $('createBtn').focus();
+}
+function detail(id){
+ const c=K.data.contracts.find(x=>x.id===id);if(!c)return;
+ currentDetailId=id;editId=id;
+ const labels={draft:'작성 중',review:'검토 중',active:'진행 중',completed:'종료',terminated:'해지'};
+ const pairs=[['계약번호',c.no],['계약명',c.title],['거래처',K.partyName(c.partyId)],['계약 유형',c.type==='maintenance'?'유지보수':'프로젝트'],
+ ['계약 상태',labels[c.status]||c.status],['총 계약금액',K.money(c.contractAmount)],['계약일',c.signed],['계약 기간',c.start+' ~ '+c.end],
+ ['부가세',c.vat],['자동갱신',c.autoRenew?'예':'아니오']];
+ if(c.type==='maintenance')pairs.push(['월 청구금액',K.money(c.monthlyAmount)],['매월 청구일',String(c.billingDay||'—')+'일']);
+ if(c.memo)pairs.push(['메모',c.memo]);
+ if(c.fileLabel)pairs.push(['계약서',c.fileLabel+' (파일명만 기록)']);
+ const summary=$('contractSummary');summary.replaceChildren();
+ const grid=document.createElement('div');grid.className='master-info-grid';
+ for(const [name,val] of pairs){const item=document.createElement('div');item.className='master-info-item';
+  const label=document.createElement('small');label.textContent=name;
+  const strong=document.createElement('strong');strong.textContent=val??'—';
+  item.append(label,strong);grid.append(item)}
+ summary.append(grid);
+ history();payments();
+ $('detailTitle').textContent='계약 상세조회 · '+c.no;
+ detailDialog.hidden=false;document.body.classList.add('master-modal-open');$('closeDetail').focus();
+}
+function preventOverlayClose(el,close){
+ el.addEventListener('click',e=>{if(e.target===el)close()});
+ el.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();close();return}
+  if(e.key!=='Tab')return;
+  const items=[...el.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled])')].filter(x=>!x.closest('[hidden]'));
+  if(!items.length)return;
+  if(e.shiftKey&&document.activeElement===items[0]){e.preventDefault();items.at(-1).focus()}
+  if(!e.shiftKey&&document.activeElement===items.at(-1)){e.preventDefault();items[0].focus()}
+ });
+}
+preventOverlayClose(formDialog,closeFormDialog);
+preventOverlayClose(detailDialog,closeDetailDialog);
+$('closeForm').onclick=closeFormDialog;
+$('cancelForm').onclick=closeFormDialog;
+$('closeDetail').onclick=closeDetailDialog;
+$('closeDetailBottom').onclick=closeDetailDialog;
+$('createBtn').onclick=()=>{reset();openFormDialog()};
+$('editFromDetail').onclick=()=>{const id=currentDetailId;closeDetailDialog();edit(id)};
+$('searchForm').onsubmit=e=>{e.preventDefault();draw()};
+$('searchTerm').oninput=draw;
+$('searchType').onchange=draw;
+$('searchStatus').onchange=draw;
+$('sortBy').onchange=draw;
+$('resetSearch').onclick=()=>{$('searchForm').reset();$('sortBy').value='latest';draw()};
+$('csv').onclick=()=>K.downloadCsv('THEKLAB_계약조회.csv',[
+ ['계약번호','거래처','계약명','구분','계약금액','월 청구금액','계약일','시작일','종료일','상태'],
+ ...visible.map(c=>[c.no,K.partyName(c.partyId),c.title,c.type,c.contractAmount,c.monthlyAmount||'',c.signed,c.start,c.end,c.status])
+]);
+$('clear').onclick=reset;$('type').onchange=typeChange;$('addSchedule').onclick=()=>scheduleLine();
+document.addEventListener('demo-data-change',draw);
+reset();draw();
